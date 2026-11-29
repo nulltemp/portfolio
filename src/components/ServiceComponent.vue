@@ -17,13 +17,9 @@
           >
           <v-card-text>{{ service.description }}</v-card-text>
           <v-card-actions class="flex-wrap">
-            <a
-              :href="service.url"
-              target="_blank"
-              rel="noopener"
-              class="service-link"
-              >{{ service.url }}</a
-            >
+            <external-link :href="service.url" class="service-link">{{
+              service.url
+            }}</external-link>
           </v-card-actions>
         </v-card>
       </v-card-text>
@@ -33,11 +29,13 @@
 
 <script>
 import BaseLayout from "@/components/BaseLayout.vue";
+import ExternalLink from "@/components/ExternalLink.vue";
 import services from "@/data/services";
 
 export default {
   components: {
-    BaseLayout
+    BaseLayout,
+    ExternalLink
   },
   data() {
     return {

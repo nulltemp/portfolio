@@ -90,6 +90,41 @@ test("削除したサービス紹介ページの旧 URL を各サービスのサ
   expect(rules).toHaveLength(Object.keys(oldPages).length * 2);
 });
 
+// vite preview は _headers を解釈しないので、配信される dist/_headers の中身を確かめる（#111）
+test("_headers でセキュリティ関連のヘッダーと、ハッシュ付きファイルのキャッシュを指定する", async ({
+  request
+}) => {
+  const response = await request.get("/_headers");
+  expect(response.ok()).toBe(true);
+  // パスの行（インデントなし）ごとに、その下のインデントされたヘッダーをまとめる
+  const rules = new Map();
+  let current;
+  for (const line of (await response.text()).split("\n")) {
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    if (/^\s/.test(line)) {
+      const [name, ...value] = line.trim().split(":");
+      rules.get(current).set(name.trim().toLowerCase(), value.join(":").trim());
+    } else {
+      current = line.trim();
+      rules.set(current, new Map());
+    }
+  }
+  expect(Object.fromEntries(rules.get("/*"))).toEqual({
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-frame-options": "DENY"
+  });
+  expect(Object.fromEntries(rules.get("/assets/*"))).toEqual({
+    "cache-control": "public, max-age=31536000, immutable"
+  });
+  // HTML などハッシュの付かないファイルには、長いキャッシュを付けない
+  for (const [path, headers] of rules) {
+    if (path !== "/assets/*") {
+      expect(headers.get("cache-control") ?? "").not.toContain("immutable");
+    }
+  }
+});
+
 test.describe("OGP 画像", () => {
   for (const path of [...pages, "/privacy/"]) {
     test(`${path} に og:image と twitter:image がある`, async ({ page }) => {
@@ -180,7 +215,7 @@ test.describe("Google アナリティクス・AdSense", () => {
     return () => requested.map(url => new URL(url).hostname).sort();
   }
 
-  for (const path of ["/", "/about/"]) {
+  for (const path of ["/", "/about/", "/privacy/"]) {
     test(`本番のホスト名（nulltemp.com）では ${path} で読み込む`, async ({
       page,
       baseURL
@@ -190,9 +225,12 @@ test.describe("Google アナリティクス・AdSense", () => {
         baseURL,
         `https://nulltemp.com${path}`
       );
-      await expect
-        .poll(hosts)
-        .toEqual(["pagead2.googlesyndication.com", "www.googletagmanager.com"]);
+      // /privacy/ は Vue アプリの外にあり、GA だけを別に読み込む（AdSense は入れていない）
+      const expected =
+        path === "/privacy/"
+          ? ["www.googletagmanager.com"]
+          : ["pagead2.googlesyndication.com", "www.googletagmanager.com"];
+      await expect.poll(hosts).toEqual(expected);
       expect(await page.evaluate(() => typeof window.gtag)).toBe("function");
     });
   }

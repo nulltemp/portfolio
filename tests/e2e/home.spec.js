@@ -119,6 +119,20 @@ test.describe("ナビゲーション", () => {
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 
+  for (const path of ["/", "/about/"]) {
+    test(`${path} の新しいタブで開くリンクは、そのことを名前で知らせる`, async ({
+      page
+    }) => {
+      await page.goto(path);
+      const links = page.locator('a[target="_blank"]');
+      expect(await links.count()).toBeGreaterThan(0);
+      for (const link of await links.all()) {
+        await expect(link).toHaveAccessibleName(/新しいタブで開きます/);
+        await expect(link).toHaveAttribute("rel", /\bnoopener\b/);
+      }
+    });
+  }
+
   test("フッターから「このサイトについて」へ移動する", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "このサイトについて" }).click();

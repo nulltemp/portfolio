@@ -8,10 +8,10 @@
         <!-- アイコンは同じ大きさの丸に収め、名前を下に添えて見た目をそろえる。アイコンのないサービスは共通のリンクアイコンを使う -->
         <ul class="link-list">
           <li v-for="link in links" :key="link.url">
-            <a
+            <external-link
               :href="link.url"
-              target="_blank"
               rel="me noopener noreferrer"
+              :icon="false"
               class="link-item"
             >
               <v-avatar size="56" color="grey-lighten-4" class="link-icon">
@@ -19,7 +19,7 @@
                 <v-icon v-else icon="$link" size="32" color="grey-darken-2" />
               </v-avatar>
               <span class="link-label">{{ link.title }}</span>
-            </a>
+            </external-link>
           </li>
         </ul>
       </v-card-text>
@@ -29,6 +29,7 @@
 
 <script>
 import BaseLayout from "@/components/BaseLayout.vue";
+import ExternalLink from "@/components/ExternalLink.vue";
 import GitHubImage from "@/assets/GitHub-Mark-120px-plus.png";
 import QiitaImage from "@/assets/qiita-favicon.png";
 import TwitterImage from "@/assets/Twitter_Social_Icon_Circle_Color.svg";
@@ -45,7 +46,8 @@ const images = {
 
 export default {
   components: {
-    BaseLayout
+    BaseLayout,
+    ExternalLink
   },
   data() {
     return {
