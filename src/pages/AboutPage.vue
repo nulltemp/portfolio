@@ -51,9 +51,9 @@
         </p>
         <ul>
           <li v-for="service in services" :key="service.url">
-            <a :href="service.url" target="_blank" rel="noopener">{{
+            <external-link :href="service.url">{{
               service.title
-            }}</a
+            }}</external-link
             >：{{ service.description }}
           </li>
         </ul>
@@ -64,11 +64,9 @@
         </p>
         <ul>
           <li v-for="item in publishing" :key="item.url">
-            {{ item.label }}：<a
-              :href="item.url"
-              target="_blank"
-              rel="noopener"
-              >{{ item.text }}</a
+            {{ item.label }}：<external-link :href="item.url">{{
+              item.text
+            }}</external-link
             >{{ item.note }}
           </li>
         </ul>
@@ -109,6 +107,7 @@
 <script>
 import { useHead } from "@unhead/vue";
 import BaseLayout from "@/components/BaseLayout.vue";
+import ExternalLink from "@/components/ExternalLink.vue";
 import services from "@/data/services";
 import person from "@/data/person";
 import { findLink } from "@/data/links";
@@ -139,7 +138,8 @@ const url = "https://nulltemp.com/about/";
 
 export default {
   components: {
-    BaseLayout
+    BaseLayout,
+    ExternalLink
   },
   setup() {
     useHead({

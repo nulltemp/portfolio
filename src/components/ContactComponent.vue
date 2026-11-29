@@ -15,7 +15,9 @@
           color="primary"
           append-icon="$openInNew"
           class="mt-4"
-          >お問い合わせフォームを開く</v-btn
+          >お問い合わせフォームを開く<span class="d-sr-only"
+            >（新しいタブで開きます）</span
+          ></v-btn
         >
       </v-card-text>
     </v-card>
