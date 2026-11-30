@@ -119,7 +119,8 @@ test.describe("ナビゲーション", () => {
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 
-  for (const path of ["/", "/about/"]) {
+  // /privacy/ は Vue アプリの外の静的ページなので、ExternalLink.vue を使わずに同じ印を手で付けている（#115）
+  for (const path of ["/", "/about/", "/privacy/"]) {
     test(`${path} の新しいタブで開くリンクは、そのことを名前で知らせる`, async ({
       page
     }) => {
