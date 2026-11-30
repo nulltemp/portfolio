@@ -105,7 +105,7 @@ export default {
         },
         {
           title: "Test",
-          skills: ["JUnit", "Spock", "Jest"]
+          skills: ["JUnit", "Spock", "Jest", "Playwright"]
         },
         {
           title: "OS",
@@ -137,7 +137,10 @@ export default {
             "Screwdriver",
             "Node.js",
             "express-validator",
-            "TypeScript"
+            "TypeScript",
+            "Perl",
+            "Docker",
+            "Swagger"
           ]
         }
       ],
@@ -146,7 +149,7 @@ export default {
         "jQuery",
         "Bootstrap",
         "Vuex",
-        "Vuetify.js",
+        "Vuetify",
         "Node.js",
         "Nuxt.js",
         "Google Maps API",

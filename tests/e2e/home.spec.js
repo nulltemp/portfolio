@@ -59,6 +59,26 @@ test.describe("トップページ", () => {
     );
   });
 
+  test("Works 欄の使用技術がすべて Skill 欄に同じ表記で載っている", async ({
+    page
+  }) => {
+    // 社外に名前のない「自社フレームワーク」は Skill 欄に載せない（#45）
+    const notInSkill = ["自社フレームワーク"];
+    const skillChips = (
+      await page
+        .locator("#skill .v-chip, #skill .v-list-item-title")
+        .allTextContents()
+    ).map(text => text.trim());
+    const workChips = (await page.locator("#work .v-chip").allTextContents())
+      .map(text => text.trim())
+      .filter(text => !notInSkill.includes(text));
+    expect(workChips.length).toBeGreaterThan(0);
+    const missing = [...new Set(workChips)].filter(
+      tech => !skillChips.includes(tech)
+    );
+    expect(missing).toEqual([]);
+  });
+
   test("Link 欄のリンクが構造化データの sameAs と同じ順に並ぶ", async ({
     page
   }) => {
