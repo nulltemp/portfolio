@@ -1,0 +1,23 @@
+# 依存パッケージと GitHub Actions の更新を月1回確認する（#61）。PR は CI が通ってからマージする
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # マイナー・パッチ更新は1つの PR にまとめる。メジャー更新は個別の PR になる
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # @unhead/vue は vite-ssg が使っている v2 に合わせる（別のメジャーだと別のインスタンスになる）ので、メジャー更新はしない
+      - dependency-name: "@unhead/vue"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
