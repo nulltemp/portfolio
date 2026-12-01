@@ -8,7 +8,7 @@ A personal portfolio site for nulltemp (hosted at https://nulltemp.com/), built 
 
 ## Commands
 
-Package manager is **npm** (yarn was removed in commit `3c1cd2c`; ignore any yarn references in README.md, which is stale).
+Package manager is **npm** (yarn was removed in commit `3c1cd2c`).
 
 ```
 npm install       # install dependencies
@@ -20,7 +20,7 @@ npm test          # Playwright UI tests (builds, then serves dist/ via vite prev
 npm run test:ui   # same, in Playwright's interactive UI mode
 ```
 
-UI tests use Playwright ([playwright.config.js](playwright.config.js), specs in `tests/e2e/`). The `webServer` runs `npm run build && npm run serve` on port 4173, so tests hit the prerendered static output, not the dev server; tests run in a desktop and a mobile (Pixel 7) project. On a fresh machine run `npx playwright install chromium` once to download the browser. Specs import [src/data/services.js](src/data/services.js) and [src/data/pages.js](src/data/pages.js) so new services and pages get covered automatically (including the sitemap check). `tests/e2e/a11y.spec.js` runs `@axe-core/playwright` (WCAG 2.x A/AA rules only) on every page in `pages`, `/privacy/` and `/404.html`, in both light and dark color schemes (Vuetify's theme follows the OS setting), and fails on any violation (#63); if a rule must be skipped, disable only that rule (`disableRules`) with a comment saying why. README.md's test instructions are stale.
+UI tests use Playwright ([playwright.config.js](playwright.config.js), specs in `tests/e2e/`). The `webServer` runs `npm run build && npm run serve` on port 4173, so tests hit the prerendered static output, not the dev server; tests run in a desktop and a mobile (Pixel 7) project. On a fresh machine run `npx playwright install chromium` once to download the browser. Specs import [src/data/services.js](src/data/services.js) and [src/data/pages.js](src/data/pages.js) so new services and pages get covered automatically (including the sitemap check). `tests/e2e/a11y.spec.js` runs `@axe-core/playwright` (WCAG 2.x A/AA rules only) on every page in `pages`, `/privacy/` and `/404.html`, in both light and dark color schemes (Vuetify's theme follows the OS setting), and fails on any violation (#63); if a rule must be skipped, disable only that rule (`disableRules`) with a comment saying why.
 
 CI is GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)): on PRs and pushes to `master`, on Node 24 (read from `.node-version`, which the Cloudflare Pages build also reads; `package.json` `engines` is `>=24`), it runs `npm ci`, ESLint without `--fix` (`npx eslint src tests playwright.config.js`), then `npm test` (which also covers the build). Failing runs upload `test-results/` (traces) as an artifact. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens monthly update PRs for npm (minor/patch grouped into one PR, majors separately; `@unhead/vue` majors are ignored, see below) and GitHub Actions; merge them only after CI passes.
 
