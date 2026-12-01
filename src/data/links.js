@@ -4,7 +4,7 @@
 const links = [
   { id: "github", title: "GitHub", url: "https://github.com/nulltemp" },
   { id: "qiita", title: "Qiita", url: "https://qiita.com/nulltemp" },
-  { id: "twitter", title: "Twitter", url: "https://twitter.com/nulltemp1" },
+  { id: "x", title: "X", url: "https://x.com/nulltemp1" },
   { id: "blog", title: "Blog", url: "https://nulltemp.hatenablog.com/" },
   { id: "lapras", title: "LAPRAS", url: "https://lapras.com/public/KQD5ZUC" },
   {
