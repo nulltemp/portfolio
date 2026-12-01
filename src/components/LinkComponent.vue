@@ -32,7 +32,7 @@ import BaseLayout from "@/components/BaseLayout.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
 import GitHubImage from "@/assets/GitHub-Mark-120px-plus.png";
 import QiitaImage from "@/assets/qiita-favicon.png";
-import TwitterImage from "@/assets/Twitter_Social_Icon_Circle_Color.svg";
+import XImage from "@/assets/x-logo.svg";
 import HatenaImage from "@/assets/hatenablog-logo.svg";
 import links from "@/data/links";
 
@@ -40,7 +40,7 @@ import links from "@/data/links";
 const images = {
   github: GitHubImage,
   qiita: QiitaImage,
-  twitter: TwitterImage,
+  x: XImage,
   blog: HatenaImage
 };
 
