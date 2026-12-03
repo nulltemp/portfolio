@@ -1,0 +1,99 @@
+/*
+ * テンプレートと Vuetify のコンポーネントが使うユーティリティ・色のクラスだけを、
+ * vuetify/lib/styles/utilities.css と colors.css から同じカスケードレイヤーのまま写したもの（#54）。
+ * src/plugins/vuetify.js は vuetify/styles ではなく vuetify/styles/core を読み込む。
+ * vuetify/styles は全ユーティリティ（約 240KB）とマテリアルの色（約 40KB）のクラスも含み、ほぼ使っていなかった。
+ * テンプレートで新しいユーティリティクラス（d-*・mt-*・text-* など）や、テーマにない色の名前
+ * （color="grey-lighten-4" なら .bg-grey-lighten-4、アイコンや文字なら .text-*）を使うときはここに足す
+ * （ここにないクラスは何も起きない）。レイヤーの順番は vuetify/styles/core が宣言している。
+ */
+/* utilities.css で登録されるが、コンポーネントの CSS が前提にしている。
+   無いとカードやボタンの elevation のオーバーレイが子要素に継承される */
+@property --v-elevation-overlay {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@layer vuetify-utilities.helpers {
+  /* ExternalLink などの「（新しいタブで開きます）」 */
+  .d-sr-only {
+    border: 0 !important;
+    clip: rect(0, 0, 0, 0) !important;
+    height: 1px !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    position: absolute !important;
+    white-space: nowrap !important;
+    width: 1px !important;
+  }
+  .d-none {
+    display: none;
+  }
+  .d-flex {
+    display: flex;
+  }
+  .flex-grow-0 {
+    flex-grow: 0;
+  }
+  .flex-wrap {
+    flex-wrap: wrap;
+  }
+  .justify-center {
+    justify-content: center;
+  }
+  .mt-4 {
+    margin-top: 16px;
+  }
+  /* Vuetify 自身が付ける（v-app-bar の rounded など） */
+  .rounded-0 {
+    border-radius: 0;
+  }
+  .text-left {
+    text-align: left;
+  }
+  .text-wrap {
+    white-space: normal;
+  }
+  .text-uppercase {
+    text-transform: uppercase;
+  }
+  /* App.vue のナビゲーション（md 以上でアプリバーのリンク、未満でメニューボタン） */
+  @media (min-width: 840px) {
+    .d-md-none {
+      display: none;
+    }
+  }
+  @media (min-width: 840px) {
+    .d-md-flex {
+      display: flex;
+    }
+  }
+}
+/* テーマにない色の名前の color（アプリバー・フッター・Link 欄のアバター） */
+@layer vuetify-utilities.theme-background {
+  .bg-transparent {
+    background-color: transparent;
+  }
+  .bg-transparent {
+    color: currentColor;
+  }
+  .bg-grey-lighten-4 {
+    background-color: #f5f5f5;
+  }
+  .bg-grey-lighten-4 {
+    color: #000000;
+  }
+  .bg-grey-darken-4 {
+    background-color: #212121;
+  }
+  .bg-grey-darken-4 {
+    color: #ffffff;
+  }
+}
+/* Link 欄のアイコンの color="grey-darken-2" */
+@layer vuetify-utilities.theme-foreground {
+  .text-grey-darken-2 {
+    color: #616161;
+  }
+}

@@ -1,4 +1,6 @@
-import "vuetify/styles";
+// 基本のスタイルだけを読み込み、使っているユーティリティ・色のクラスは ../styles/utilities.css に写してある（#54）
+import "vuetify/styles/core";
+import "../styles/utilities.css";
 import { createVuetify } from "vuetify";
 import { aliases, mdi } from "vuetify/iconsets/mdi-svg";
 import { mdiHome, mdiLink, mdiOpenInNew } from "@mdi/js";
