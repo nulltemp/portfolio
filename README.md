@@ -27,7 +27,13 @@ npm test                          # テストを実行
 npm run test:ui                   # Playwright の UI モードで実行
 ```
 
-GitHub Actions（`.github/workflows/ci.yml`）が PR と `master` への push のたびに Lint とテストを実行します。
+GitHub Actions（`.github/workflows/ci.yml`）が PR と、`develop`・`master` への push のたびに Lint とテストを実行します。
+
+## ブランチ
+
+- `develop` がデフォルトブランチです。作業の PR と Dependabot の更新 PR は `develop` に向けて出し、CI が通ってからマージします。
+- `master` へは `develop` から PR を出してマージします。
+- どちらのブランチが本番（Cloudflare Pages の Production branch）として配信されるかは Cloudflare Pages の設定によります（#129）。
 
 ## デプロイ
 
