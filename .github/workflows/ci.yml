@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  # develop（デフォルトブランチ）へのマージも検査する。PR を続けてマージした後の組み合わせは PR の CI では確かめられないため（#129）
   push:
-    branches: [master]
+    branches: [master, develop]
   pull_request:
 
 # 同じブランチ・PR で新しい push があったら、古い実行は止める
