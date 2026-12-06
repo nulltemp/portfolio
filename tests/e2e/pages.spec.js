@@ -53,6 +53,7 @@ test("sitemap.xml に全ページが載っている", async ({ request }) => {
   }
   expect(xml).not.toContain("/404");
   expect(xml).not.toContain("/services/");
+  // <lastmod> は浅いクローンの境界のコミットなど、正しい日付が分からないときは省かれる（#132）
   for (const [, date] of xml.matchAll(/<lastmod>(.*?)<\/lastmod>/g)) {
     expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   }

@@ -3,7 +3,7 @@ import vue from "@vitejs/plugin-vue";
 import vuetify from "vite-plugin-vuetify";
 import { fileURLToPath, URL } from "node:url";
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { SITE_URL, pages, pageSources } from "./src/data/pages.js";
 
 // ルートと同じページ一覧に、Vue アプリの外にある静的ページを足したもの
@@ -12,29 +12,53 @@ const sitemapEntries = [
   { path: "/privacy/", sources: ["public/privacy/index.html"] }
 ];
 
-// ファイルが最後に変わったコミットの日付（YYYY-MM-DD）。git が使えなければビルドした日
+// git を実行して標準出力を返す。失敗したら例外を投げる
+function git(args) {
+  return execFileSync("git", args, {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"]
+  }).trim();
+}
+
+// 浅いクローンの境界のコミット（.git/shallow に並ぶ）。そのコミットより前の履歴はない
+function shallowCommits() {
+  const file = git([
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-path",
+    "shallow"
+  ]);
+  if (!existsSync(file)) return new Set();
+  return new Set(readFileSync(file, "utf8").split("\n").filter(Boolean));
+}
+
+// ファイルが最後に変わったコミットの日付（YYYY-MM-DD）。sitemap.xml の <lastmod> に使う。
+// git がない・履歴にない・浅いクローンの境界のコミット（本当の変更日はそれより前かもしれない）のときは
+// 正しい日付が分からないので undefined を返し、<lastmod> を省く（#132）
 function lastModified(sources) {
   try {
-    const date = execFileSync(
-      "git",
-      ["log", "-1", "--format=%cs", "--", ...sources],
-      {
-        encoding: "utf8"
-      }
-    ).trim();
-    if (date) return date;
+    const [hash, date] = git([
+      "log",
+      "-1",
+      "--format=%H %cs",
+      "--",
+      ...sources
+    ]).split(" ");
+    if (!hash || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) return undefined;
+    if (shallowCommits().has(hash)) return undefined;
+    return date;
   } catch {
-    // git がない・リポジトリでない場合は下の日付にする
+    return undefined;
   }
-  return new Date().toISOString().slice(0, 10);
 }
 
 function writeSitemap() {
   const urls = sitemapEntries
-    .map(
-      ({ path, sources }) =>
-        `  <url>\n    <loc>${SITE_URL}${path}</loc>\n    <lastmod>${lastModified(sources)}</lastmod>\n  </url>`
-    )
+    .map(({ path, sources }) => {
+      const date = lastModified(sources);
+      const lastmod = date ? `\n    <lastmod>${date}</lastmod>` : "";
+      return `  <url>\n    <loc>${SITE_URL}${path}</loc>${lastmod}\n  </url>`;
+    })
     .join("\n");
   writeFileSync(
     fileURLToPath(new URL("./dist/sitemap.xml", import.meta.url)),

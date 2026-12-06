@@ -28,9 +28,9 @@ jobs:
 
       - run: npm ci
 
-      # npm run lint は --fix 付きなので、CI では修正せずに検査だけする
+      # npm run lint は --fix 付きなので、CI では修正せずに検査だけする。prettier の警告も残さないよう、警告でも失敗にする（#131）
       - name: Lint
-        run: npx eslint src tests playwright.config.js
+        run: npx eslint --max-warnings 0 src tests playwright.config.js
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
