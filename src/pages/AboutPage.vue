@@ -53,8 +53,7 @@
           <li v-for="service in services" :key="service.url">
             <external-link :href="service.url">{{
               service.title
-            }}</external-link
-            >：{{ service.description }}
+            }}</external-link>：{{ service.description }}
           </li>
         </ul>
 
