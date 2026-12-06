@@ -22,12 +22,14 @@ npm run lint      # ESLint と Prettier（--fix 付き）
 UI テストは Playwright です（`tests/e2e/`）。テストのたびに `npm run build` と `npm run serve` が走り、書き出した `dist/` に対してデスクトップとモバイル（Pixel 7）で実行します。アクセシビリティの自動テスト（axe-core）も含みます。
 
 ```
-npx playwright install chromium   # 初回だけ。ブラウザをダウンロードする
+npx playwright install chromium   # 初回と、@playwright/test の版を上げたとき。ブラウザをダウンロードする
 npm test                          # テストを実行
 npm run test:ui                   # Playwright の UI モードで実行
 ```
 
-GitHub Actions（`.github/workflows/ci.yml`）が PR と、`develop`・`master` への push のたびに Lint とテストを実行します。
+GitHub Actions（`.github/workflows/ci.yml`）が PR と、`develop`・`master` への push のたびに Lint（警告も失敗にする）とテストを実行します。
+
+`@playwright/test` は入れたブラウザと版を合わせるため、正確な版で固定しています。
 
 ## ブランチ
 
