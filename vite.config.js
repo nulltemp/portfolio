@@ -78,6 +78,16 @@ export default defineConfig({
   ssr: {
     noExternal: ["vuetify"]
   },
+  // npm run serve（vite preview）と UI テストのサーバー。兄弟サイトの E2E と重ならないポートにする
+  // （4173: life-game-vue、4183: proc-quest、4193: coin-catching-game、4203: dev-tools、4213: Itineos）。
+  // Playwright は手元では既に動いているサーバーを再利用するため、同じポートだと別のサイトをテストしてしまう（#136）
+  preview: {
+    port: 4223, // playwright.config.js の port とそろえる
+    // 使用中なら別のポートに逃げずに失敗させる
+    strictPort: true,
+    // localhost が ::1 に解決される環境でも同じアドレスで待ち受ける・接続する
+    host: "127.0.0.1"
+  },
   ssgOptions: {
     // /about/ を about/index.html として出力する
     dirStyle: "nested",

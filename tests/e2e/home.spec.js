@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, gotoNotFound } from "./fixtures.js";
 import services from "../../src/data/services.js";
 import links from "../../src/data/links.js";
 
@@ -179,7 +179,7 @@ test.describe("レイアウト", () => {
   }
 
   test("中身の少ないページでもフッターが縦に伸びない", async ({ page }) => {
-    await page.goto("/this-page-does-not-exist/");
+    await gotoNotFound(page, "/this-page-does-not-exist/");
     const box = await page.locator(".v-footer").boundingBox();
     expect(box.height).toBeLessThan(80);
   });

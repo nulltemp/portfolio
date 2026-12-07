@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, gotoNotFound } from "./fixtures.js";
 import { SITE_URL, pages } from "../../src/data/pages.js";
 import services from "../../src/data/services.js";
 
@@ -26,7 +26,8 @@ test.describe("404 ページ", () => {
   test("存在しない URL では「ページが見つかりません」を表示する", async ({
     page
   }) => {
-    await page.goto("/no-such-page/");
+    const response = await gotoNotFound(page, "/no-such-page/");
+    expect(response.status()).toBe(404);
     await expect(
       page.getByRole("heading", { level: 1, name: "ページが見つかりません" })
     ).toBeVisible();
@@ -113,7 +114,8 @@ test("_headers でセキュリティ関連のヘッダーと、ハッシュ付�
   expect(Object.fromEntries(rules.get("/*"))).toEqual({
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "x-frame-options": "DENY"
+    "x-frame-options": "DENY",
+    "content-security-policy": "frame-ancestors 'none'"
   });
   expect(Object.fromEntries(rules.get("/assets/*"))).toEqual({
     "cache-control": "public, max-age=31536000, immutable"
