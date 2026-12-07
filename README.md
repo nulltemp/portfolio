@@ -13,13 +13,13 @@ nulltemp のポートフォリオサイト（https://nulltemp.com/ ）。Vue 3�
 npm install       # 依存パッケージのインストール
 npm run dev       # 開発サーバー（HMR あり）
 npm run build     # 全ページを静的 HTML に書き出して dist/ に出力
-npm run serve     # ビルド結果のプレビュー（http://localhost:4173）
+npm run serve     # ビルド結果のプレビュー（http://127.0.0.1:4223）
 npm run lint      # ESLint と Prettier（--fix 付き）
 ```
 
 ## テスト
 
-UI テストは Playwright です（`tests/e2e/`）。テストのたびに `npm run build` と `npm run serve` が走り、書き出した `dist/` に対してデスクトップとモバイル（Pixel 7）で実行します。アクセシビリティの自動テスト（axe-core）も含みます。
+UI テストは Playwright です（`tests/e2e/`）。テストのたびに `npm run build` と `npm run serve` が走り、書き出した `dist/` に対してデスクトップとモバイル（Pixel 7）で実行します。ポートは兄弟サイトの E2E と重ならない 4223 です。テストは `tests/e2e/fixtures.js` の `test`・`expect` を使い、外部への通信を止め、ページのエラー（ハイドレーションの不一致を含む）があれば失敗にします。アクセシビリティの自動テスト（axe-core）も含みます。
 
 ```
 npx playwright install chromium   # 初回と、@playwright/test の版を上げたとき。ブラウザをダウンロードする

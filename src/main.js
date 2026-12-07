@@ -15,5 +15,8 @@ export const createApp = ViteSSG(
   },
   ({ app }) => {
     app.use(vuetify);
-  }
+  },
+  // プリレンダリングした HTML を作り直さずにハイドレーションする。指定しないと vite-ssg は createApp で
+  // 描画し直し、読み込み直後に DOM が丸ごと入れ替わる（その間に移したフォーカスが失われる。#137）
+  { hydration: true }
 );
