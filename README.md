@@ -14,7 +14,7 @@ npm install       # 依存パッケージのインストール
 npm run dev       # 開発サーバー（HMR あり）
 npm run build     # 全ページを静的 HTML に書き出して dist/ に出力
 npm run serve     # ビルド結果のプレビュー（http://127.0.0.1:4223）
-npm run lint      # ESLint と Prettier（--fix 付き）
+npm run lint      # ESLint と Prettier（--fix 付き。リポジトリ全体が対象）
 ```
 
 ## テスト
