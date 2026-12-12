@@ -276,47 +276,17 @@ test.describe("プライバシーポリシー", () => {
     ).toHaveAttribute("href", "/about/");
   });
 
-  // 独自のプライバシーポリシーを持ち、/privacy/ の対象外とするサービス（/about/ にも同じ旨を書いている）
-  const ownPolicyServices = ["https://jinro.nulltemp.com/"];
-
-  test("適用範囲の対象サイトが services.js のサービスと一致する", async ({
-    page
-  }) => {
+  // 各サービスはそれぞれのサイトに自前のプライバシーポリシーを持つので、/privacy/ は当サイトのことだけを書く
+  test("各サービスのサイトに触れていない", async ({ page }) => {
     await page.goto("/privacy/");
-    // 「適用範囲」の見出しから次の見出しまでのリンクを、対象サイトの一覧（ul）と本文（p）に分けて集める
-    const { listed, mentioned } = await page.evaluate(() => {
-      const heading = [...document.querySelectorAll("h2")].find(
-        h => h.textContent.trim() === "適用範囲"
-      );
-      const listed = [];
-      const mentioned = [];
-      for (
-        let el = heading.nextElementSibling;
-        el && el.tagName !== "H2";
-        el = el.nextElementSibling
-      ) {
-        const hrefs = [...el.querySelectorAll("a")].map(a => a.href);
-        (el.tagName === "UL" ? listed : mentioned).push(...hrefs);
-      }
-      return { listed, mentioned };
-    });
-
+    const hrefs = await page
+      .locator("main a")
+      .evaluateAll(links => links.map(a => a.href));
+    const text = await page.locator("main").innerText();
     for (const { title, url } of services) {
-      if (ownPolicyServices.includes(url)) {
-        expect(listed, `${title} は対象サイトに載せない`).not.toContain(url);
-        expect(mentioned, `${title} を対象外として書く`).toContain(url);
-      } else {
-        expect(listed, `${title} を対象サイトに載せる`).toContain(url);
-      }
-    }
-    // 逆方向：対象サイトにあるのに services.js にないサブドメインがない（サービス終了時の消し忘れ）
-    const serviceUrls = services.map(service => service.url);
-    for (const url of listed.filter(url => url !== `${SITE_URL}/`)) {
-      expect(serviceUrls, `${url} が services.js にある`).toContain(url);
-    }
-    // 対象外のサービスも services.js にある
-    for (const url of ownPolicyServices) {
-      expect(serviceUrls).toContain(url);
+      expect(hrefs, `${title} へのリンクがない`).not.toContain(url);
+      expect(text, `${title} の名前がない`).not.toContain(title);
+      expect(text).not.toContain(new URL(url).hostname);
     }
   });
 });
