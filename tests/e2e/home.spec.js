@@ -115,13 +115,37 @@ test.describe("ナビゲーション", () => {
   }) => {
     test.skip(!isMobile, "モバイル幅のみ");
     await page.goto("/");
-    await page.getByRole("button", { name: "メニューを開く" }).click();
+    await page.getByRole("button", { name: "メニュー", exact: true }).click();
     const drawer = page.getByRole("navigation", {
       name: "メインナビゲーション"
     });
     await drawer.getByRole("link", { name: "Contact" }).click();
     await expect(page).toHaveURL(/\/#contact$/);
     await expect(page.locator("#contact")).toBeInViewport();
+  });
+
+  test("モバイルのメニューボタンが開閉の状態とドロワーを伝える", async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, "モバイル幅のみ");
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    const controls = await button.getAttribute("aria-controls");
+    expect(controls).toBeTruthy();
+    const drawer = page.locator(`#${controls}`);
+    await expect(drawer).toHaveCount(1);
+    await expect(drawer).toHaveAccessibleName("メインナビゲーション");
+
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(drawer.getByRole("link", { name: "Contact" })).toBeVisible();
+
+    // ドロワーの外（スクリム）を押して閉じると false に戻る
+    const { width } = page.viewportSize();
+    await page.mouse.click(width - 10, 300);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
   test("Contact はフォームを埋め込まず、新しいタブで開くリンクを置く", async ({
