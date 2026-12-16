@@ -5,9 +5,12 @@
       >本文へスキップ</a
     >
     <v-app-bar color="grey-lighten-4">
+      <!-- 開閉の状態は aria-expanded で伝えるので、名前は開閉で変えない（#147） -->
       <v-app-bar-nav-icon
         class="d-flex d-md-none"
-        aria-label="メニューを開く"
+        aria-label="メニュー"
+        :aria-expanded="drawer ? 'true' : 'false'"
+        aria-controls="nav-drawer"
         @click="drawer = !drawer"
       />
       <v-toolbar-title>
@@ -33,6 +36,7 @@
     </v-app-bar>
 
     <v-navigation-drawer
+      id="nav-drawer"
       v-model="drawer"
       temporary
       class="d-md-none"
