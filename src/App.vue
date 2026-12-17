@@ -7,6 +7,7 @@
     <v-app-bar color="grey-lighten-4">
       <!-- 開閉の状態は aria-expanded で伝えるので、名前は開閉で変えない（#147） -->
       <v-app-bar-nav-icon
+        ref="menuButton"
         class="d-flex d-md-none"
         aria-label="メニュー"
         :aria-expanded="drawer ? 'true' : 'false'"
@@ -35,23 +36,35 @@
       </nav>
     </v-app-bar>
 
+    <!--
+      開いている間は画面の残りが scrim で覆われるので、Tab をドロワーの中に閉じ込め（retain-focus）、
+      開いたら最初の項目にフォーカスを移し、Escape で閉じる（#150）
+    -->
     <v-navigation-drawer
       id="nav-drawer"
       v-model="drawer"
       temporary
+      retain-focus
       class="d-md-none"
       aria-label="メインナビゲーション"
+      @keydown.esc="drawer = false"
     >
-      <v-list nav>
-        <v-list-item
-          v-for="item in navItems"
-          :key="item.hash"
-          :to="'/' + item.hash"
-          :active="false"
-          :title="item.title"
-          @click="drawer = false"
-        />
-      </v-list>
+      <!--
+        v-list はリスト全体が 1 つの Tab の止まり先になり（項目は矢印キーで移る）、項目がリンクだと
+        role="list" の子に listitem が無い（axe の aria-required-children）ので、ul・li に v-list-item を
+        1 つずつ置き、各リンクを Tab で移れるようにする（#150）
+      -->
+      <ul class="drawer-nav">
+        <li v-for="item in navItems" :key="item.hash">
+          <v-list-item
+            nav
+            :to="'/' + item.hash"
+            :active="false"
+            :title="item.title"
+            @click="closeBySelection"
+          />
+        </li>
+      </ul>
     </v-navigation-drawer>
 
     <v-main id="main-content" tabindex="-1">
@@ -79,6 +92,7 @@ export default {
   data() {
     return {
       drawer: false,
+      closedBySelection: false,
       navItems: [
         { hash: "#profile", title: "Profile" },
         { hash: "#link", title: "Link" },
@@ -89,7 +103,27 @@ export default {
       ]
     };
   },
+  watch: {
+    drawer(open) {
+      if (open) {
+        this.$nextTick(() => {
+          // VNavigationDrawer の $el は要素ではない（scrim と並ぶ断片）ので id で探す
+          document.querySelector("#nav-drawer a[href]")?.focus();
+        });
+      } else if (this.closedBySelection) {
+        // 項目を選んで閉じたときは移動先へ進むので、ボタンには戻さない
+        this.closedBySelection = false;
+      } else {
+        // Escape や scrim で閉じたときは、開く前にいたメニューボタンにフォーカスを戻す
+        this.$refs.menuButton?.$el?.focus();
+      }
+    }
+  },
   methods: {
+    closeBySelection() {
+      this.closedBySelection = true;
+      this.drawer = false;
+    },
     // ハッシュでの移動は vue-router の scrollBehavior を通るので、本文に直接フォーカスを移す
     skipToMain() {
       document.getElementById("main-content")?.focus();
@@ -117,6 +151,16 @@ export default {
   .site-title {
     font-size: 1.05rem;
   }
+}
+
+.drawer-nav {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+}
+
+.drawer-nav li + li {
+  margin-top: 4px;
 }
 
 .site-title a {
