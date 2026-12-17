@@ -148,6 +148,51 @@ test.describe("ナビゲーション", () => {
     await expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("モバイルのメニューを開くとフォーカスが中に移り、Escape で閉じてボタンに戻る", async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, "モバイル幅のみ");
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    const drawer = page.locator("#nav-drawer");
+    const first = drawer.getByRole("link", { name: "Profile" });
+    const last = drawer.getByRole("link", { name: "Contact" });
+
+    // キーボードで開いても、最初の項目にフォーカスが移る（#150）
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(first).toBeFocused();
+
+    // 開いている間、Tab はドロワーの中を巡回し、scrim で覆われた部分に出ない
+    await page.keyboard.press("Shift+Tab");
+    await expect(last).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(first).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toBeFocused();
+  });
+
+  test("モバイルのメニューを scrim で閉じるとボタンにフォーカスが戻る", async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, "モバイル幅のみ");
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    await button.click();
+    await expect(
+      page.locator("#nav-drawer").getByRole("link", { name: "Profile" })
+    ).toBeFocused();
+    const { width } = page.viewportSize();
+    await page.mouse.click(width - 10, 300);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toBeFocused();
+  });
+
   test("Contact はフォームを埋め込まず、新しいタブで開くリンクを置く", async ({
     page
   }) => {
