@@ -37,6 +37,41 @@ test.describe("トップページ", () => {
     }
   });
 
+  test("Skill・Works 欄の小見出しが見出しの要素になっている", async ({
+    page
+  }) => {
+    // 見た目だけの小見出しにせず、見出しジャンプでたどれるようにする（#148）
+    const skill = page.locator("#skill");
+    for (const name of ["使用技術", "IT資格"]) {
+      await expect(
+        skill.getByRole("heading", { level: 3, name, exact: true })
+      ).toBeVisible();
+    }
+    for (const name of [
+      "その他（バックエンド）",
+      "その他（フロントエンド）",
+      "その他資格"
+    ]) {
+      await expect(
+        skill.getByRole("heading", { level: 4, name, exact: true })
+      ).toBeVisible();
+    }
+    for (const name of ["DB", "Framework", "Others"]) {
+      await expect(
+        skill.getByRole("heading", { level: 5, name, exact: true })
+      ).toBeVisible();
+    }
+
+    const work = page.locator("#work");
+    const workCount = await work.getByRole("heading", { level: 3 }).count();
+    expect(workCount).toBeGreaterThan(0);
+    for (const name of ["主な担当内容", "期間", "主な使用技術"]) {
+      await expect(
+        work.getByRole("heading", { level: 4, name, exact: true })
+      ).toHaveCount(workCount);
+    }
+  });
+
   test("ナビゲーションの各セクションが存在する", async ({ page }) => {
     for (const id of sections) {
       await expect(page.locator(`#${id}`)).toBeAttached();

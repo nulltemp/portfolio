@@ -13,7 +13,7 @@
           >
           <v-card>
             <v-card-item
-              ><v-card-title class="work-subtitle"
+              ><v-card-title tag="h4" class="work-subtitle"
                 >主な担当内容</v-card-title
               ></v-card-item
             >
@@ -30,7 +30,7 @@
           </v-card>
           <v-card>
             <v-card-item
-              ><v-card-title class="work-subtitle"
+              ><v-card-title tag="h4" class="work-subtitle"
                 >期間</v-card-title
               ></v-card-item
             >
@@ -38,7 +38,7 @@
           </v-card>
           <v-card>
             <v-card-item
-              ><v-card-title class="work-subtitle"
+              ><v-card-title tag="h4" class="work-subtitle"
                 >主な使用技術</v-card-title
               ></v-card-item
             >
@@ -314,9 +314,13 @@ export default {
 </script>
 
 <style scoped>
-/* 案件名（h3）より小さくする（v-card-title の既定は 1.375rem で、案件名より大きくなる） */
+/*
+ * 案件名（h3）の下の小見出し（h4、#148）。案件名より小さくする（v-card-title の既定は 1.375rem で、案件名より大きくなる）。
+ * h4 にしたことでブラウザの既定の上下の余白が付くので消す。
+ */
 .v-card-title.work-subtitle {
   font-size: 1rem;
   font-weight: 500;
+  margin: 0;
 }
 </style>
