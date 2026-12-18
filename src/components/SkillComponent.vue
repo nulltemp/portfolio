@@ -21,10 +21,10 @@
             </v-list-item>
           </v-list>
           <v-card-text>
-            <div>その他（バックエンド）</div>
+            <h4 class="skill-subtitle">その他（バックエンド）</h4>
             <v-card v-for="backend in otherBackendSkills" :key="backend.title">
               <v-card-text>
-                <div>{{ backend.title }}</div>
+                <h5 class="skill-subtitle">{{ backend.title }}</h5>
                 <v-chip v-for="skill in backend.skills" :key="skill">{{
                   skill
                 }}</v-chip>
@@ -32,7 +32,7 @@
             </v-card>
           </v-card-text>
           <v-card-text>
-            <div>その他（フロントエンド）</div>
+            <h4 class="skill-subtitle">その他（フロントエンド）</h4>
             <v-chip v-for="skill in otherFrontendSkills" :key="skill">{{
               skill
             }}</v-chip>
@@ -52,7 +52,7 @@
             </v-list-item>
           </v-list>
           <v-card-text>
-            <div>その他資格</div>
+            <h4 class="skill-subtitle">その他資格</h4>
             <v-chip
               v-for="qualification in otherQualifications"
               :key="qualification.name"
@@ -184,3 +184,14 @@ export default {
   }
 };
 </script>
+
+<style scoped>
+/*
+ * 「その他（バックエンド）」などの小見出し（h4）と DB・Framework などのグループ名（h5）（#148）。
+ * 見出しの要素にしただけで、見た目は周りの本文（v-card-text）と同じ以前の div のままにする。
+ */
+.skill-subtitle {
+  font: inherit;
+  margin: 0;
+}
+</style>
