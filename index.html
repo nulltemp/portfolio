@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <!-- ページごとの title・description・canonical・OGP（画像以外）・構造化データは各ページの useHead で設定する -->
     <meta name="author" content="nulltemp">
-    <meta name="theme-color" content="#f5f5f5">
+    <!-- アプリバーの色（src/plugins/vuetify.js の app-bar）に合わせる -->
+    <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#272727" media="(prefers-color-scheme: dark)">
 
     <meta property="og:site_name" content="nulltemp's portfolio">
     <meta property="og:locale" content="ja_JP">
@@ -61,5 +63,16 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- 事前描画した HTML は Vuetify のライトのテーマ（v-theme--light）で描かれている（ビルド時は OS の設定が
+         分からない）。Vue のハイドレーションは class の食い違いを直さないので、OS がダークモードなら
+         ハイドレーションの前（このスクリプトは #app を読んだ直後、type="module" のスクリプトより先に動く）に
+         ダークのテーマへ置き換え、ブラウザで Vuetify が選ぶテーマ（system）と揃える（#146） -->
+    <script>
+      if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.querySelectorAll(".v-theme--light").forEach(function (el) {
+          el.classList.replace("v-theme--light", "v-theme--dark");
+        });
+      }
+    </script>
   </body>
 </html>
