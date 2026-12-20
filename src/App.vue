@@ -4,7 +4,7 @@
     <a href="#main-content" class="skip-link" @click.prevent="skipToMain"
       >本文へスキップ</a
     >
-    <v-app-bar color="grey-lighten-4">
+    <v-app-bar color="app-bar">
       <!-- 開閉の状態は aria-expanded で伝えるので、名前は開閉で変えない（#147） -->
       <v-app-bar-nav-icon
         ref="menuButton"
@@ -231,7 +231,7 @@ export default {
   font-size: 1.25rem;
   margin: 2rem 0 0.75rem;
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 .prose h3 {
