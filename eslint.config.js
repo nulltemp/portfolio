@@ -5,7 +5,13 @@ import globals from "globals";
 
 export default [
   {
-    ignores: ["dist/**"]
+    // npm run lint・CI は "." を渡すので、ビルドと Playwright の出力（レポートの JS など）は除く（#140）
+    ignores: [
+      "dist/**",
+      "playwright-report/**",
+      "test-results/**",
+      "blob-report/**"
+    ]
   },
   js.configs.recommended,
   ...pluginVue.configs["flat/essential"],

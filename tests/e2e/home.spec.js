@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, gotoNotFound } from "./fixtures.js";
 import services from "../../src/data/services.js";
 import links from "../../src/data/links.js";
 
@@ -34,6 +34,41 @@ test.describe("トップページ", () => {
         previous + 1
       );
       previous = level;
+    }
+  });
+
+  test("Skill・Works 欄の小見出しが見出しの要素になっている", async ({
+    page
+  }) => {
+    // 見た目だけの小見出しにせず、見出しジャンプでたどれるようにする（#148）
+    const skill = page.locator("#skill");
+    for (const name of ["使用技術", "IT資格"]) {
+      await expect(
+        skill.getByRole("heading", { level: 3, name, exact: true })
+      ).toBeVisible();
+    }
+    for (const name of [
+      "その他（バックエンド）",
+      "その他（フロントエンド）",
+      "その他資格"
+    ]) {
+      await expect(
+        skill.getByRole("heading", { level: 4, name, exact: true })
+      ).toBeVisible();
+    }
+    for (const name of ["DB", "Framework", "Others"]) {
+      await expect(
+        skill.getByRole("heading", { level: 5, name, exact: true })
+      ).toBeVisible();
+    }
+
+    const work = page.locator("#work");
+    const workCount = await work.getByRole("heading", { level: 3 }).count();
+    expect(workCount).toBeGreaterThan(0);
+    for (const name of ["主な担当内容", "期間", "主な使用技術"]) {
+      await expect(
+        work.getByRole("heading", { level: 4, name, exact: true })
+      ).toHaveCount(workCount);
     }
   });
 
@@ -115,13 +150,82 @@ test.describe("ナビゲーション", () => {
   }) => {
     test.skip(!isMobile, "モバイル幅のみ");
     await page.goto("/");
-    await page.getByRole("button", { name: "メニューを開く" }).click();
+    await page.getByRole("button", { name: "メニュー", exact: true }).click();
     const drawer = page.getByRole("navigation", {
       name: "メインナビゲーション"
     });
     await drawer.getByRole("link", { name: "Contact" }).click();
     await expect(page).toHaveURL(/\/#contact$/);
     await expect(page.locator("#contact")).toBeInViewport();
+  });
+
+  test("モバイルのメニューボタンが開閉の状態とドロワーを伝える", async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, "モバイル幅のみ");
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    const controls = await button.getAttribute("aria-controls");
+    expect(controls).toBeTruthy();
+    const drawer = page.locator(`#${controls}`);
+    await expect(drawer).toHaveCount(1);
+    await expect(drawer).toHaveAccessibleName("メインナビゲーション");
+
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(drawer.getByRole("link", { name: "Contact" })).toBeVisible();
+
+    // ドロワーの外（スクリム）を押して閉じると false に戻る
+    const { width } = page.viewportSize();
+    await page.mouse.click(width - 10, 300);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("モバイルのメニューを開くとフォーカスが中に移り、Escape で閉じてボタンに戻る", async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, "モバイル幅のみ");
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    const drawer = page.locator("#nav-drawer");
+    const first = drawer.getByRole("link", { name: "Profile" });
+    const last = drawer.getByRole("link", { name: "Contact" });
+
+    // キーボードで開いても、最初の項目にフォーカスが移る（#150）
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(first).toBeFocused();
+
+    // 開いている間、Tab はドロワーの中を巡回し、scrim で覆われた部分に出ない
+    await page.keyboard.press("Shift+Tab");
+    await expect(last).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(first).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toBeFocused();
+  });
+
+  test("モバイルのメニューを scrim で閉じるとボタンにフォーカスが戻る", async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, "モバイル幅のみ");
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    await button.click();
+    await expect(
+      page.locator("#nav-drawer").getByRole("link", { name: "Profile" })
+    ).toBeFocused();
+    const { width } = page.viewportSize();
+    await page.mouse.click(width - 10, 300);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toBeFocused();
   });
 
   test("Contact はフォームを埋め込まず、新しいタブで開くリンクを置く", async ({
@@ -179,7 +283,7 @@ test.describe("レイアウト", () => {
   }
 
   test("中身の少ないページでもフッターが縦に伸びない", async ({ page }) => {
-    await page.goto("/this-page-does-not-exist/");
+    await gotoNotFound(page, "/this-page-does-not-exist/");
     const box = await page.locator(".v-footer").boundingBox();
     expect(box.height).toBeLessThan(80);
   });

@@ -13,21 +13,29 @@ nulltemp のポートフォリオサイト（https://nulltemp.com/ ）。Vue 3�
 npm install       # 依存パッケージのインストール
 npm run dev       # 開発サーバー（HMR あり）
 npm run build     # 全ページを静的 HTML に書き出して dist/ に出力
-npm run serve     # ビルド結果のプレビュー（http://localhost:4173）
-npm run lint      # ESLint と Prettier（--fix 付き）
+npm run serve     # ビルド結果のプレビュー（http://127.0.0.1:4223）
+npm run lint      # ESLint と Prettier（--fix 付き。リポジトリ全体が対象）
 ```
 
 ## テスト
 
-UI テストは Playwright です（`tests/e2e/`）。テストのたびに `npm run build` と `npm run serve` が走り、書き出した `dist/` に対してデスクトップとモバイル（Pixel 7）で実行します。アクセシビリティの自動テスト（axe-core）も含みます。
+UI テストは Playwright です（`tests/e2e/`）。テストのたびに `npm run build` と `npm run serve` が走り、書き出した `dist/` に対してデスクトップとモバイル（Pixel 7）で実行します。ポートは兄弟サイトの E2E と重ならない 4223 です。テストは `tests/e2e/fixtures.js` の `test`・`expect` を使い、外部への通信を止め、ページのエラー（ハイドレーションの不一致を含む）があれば失敗にします。アクセシビリティの自動テスト（axe-core）も含みます。
 
 ```
-npx playwright install chromium   # 初回だけ。ブラウザをダウンロードする
+npx playwright install chromium   # 初回と、@playwright/test の版を上げたとき。ブラウザをダウンロードする
 npm test                          # テストを実行
 npm run test:ui                   # Playwright の UI モードで実行
 ```
 
-GitHub Actions（`.github/workflows/ci.yml`）が PR と `master` への push のたびに Lint とテストを実行します。
+GitHub Actions（`.github/workflows/ci.yml`）が PR と、`develop`・`master` への push のたびに Lint（警告も失敗にする）とテストを実行します。
+
+`@playwright/test` は入れたブラウザと版を合わせるため、正確な版で固定しています。
+
+## ブランチ
+
+- `develop` がデフォルトブランチです。作業の PR と Dependabot の更新 PR は `develop` に向けて出し、CI が通ってからマージします。
+- `master` へは `develop` から PR を出してマージします。
+- どちらのブランチが本番（Cloudflare Pages の Production branch）として配信されるかは Cloudflare Pages の設定によります（#129）。
 
 ## デプロイ
 
