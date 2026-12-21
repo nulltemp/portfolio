@@ -24,13 +24,17 @@
       </v-toolbar-title>
       <!-- v-toolbar-title 自体が余白を埋めて伸びるので v-spacer は置かない（置くとスマホでタイトル幅が半分になる） -->
       <nav class="d-none d-md-flex" aria-label="メインナビゲーション">
+        <!--
+          欄へのリンクは to ではなく href にする。vue-router の isExactActive はハッシュを比べないので、
+          to だとトップページで全項目に aria-current="page" が付く（#153）。移動はクリックで router に任せる
+        -->
         <v-btn
           v-for="item in navItems"
           :key="item.hash"
           variant="text"
-          :to="'/' + item.hash"
-          :active="false"
+          :href="'/' + item.hash"
           class="text-uppercase"
+          @click="goToSection($event, item.hash)"
           >{{ item.title }}</v-btn
         >
       </nav>
@@ -58,10 +62,9 @@
         <li v-for="item in navItems" :key="item.hash">
           <v-list-item
             nav
-            :to="'/' + item.hash"
-            :active="false"
+            :href="'/' + item.hash"
             :title="item.title"
-            @click="closeBySelection"
+            @click="goToSection($event, item.hash, true)"
           />
         </li>
       </ul>
@@ -82,6 +85,8 @@
 
 <script>
 import { useHead } from "@unhead/vue";
+import { isNavigationFailure, NavigationFailureType } from "vue-router";
+import { focusSection } from "./sectionFocus";
 
 export default {
   name: "App",
@@ -120,9 +125,31 @@ export default {
     }
   },
   methods: {
-    closeBySelection() {
-      this.closedBySelection = true;
-      this.drawer = false;
+    // 欄へのリンク（href="/#…"）を押したら、ページを読み直さずに router で移る。
+    // 移動先の欄へのフォーカスは main.js の router.afterEach が移す（#155）
+    async goToSection(event, hash, fromDrawer = false) {
+      // 新しいタブで開くなどの修飾キー付きのクリックはブラウザに任せる
+      if (
+        event.defaultPrevented ||
+        event.button > 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (fromDrawer) {
+        this.closedBySelection = true;
+        this.drawer = false;
+      }
+      const failure = await this.$router.push("/" + hash);
+      // すでに同じハッシュにいるときは router が何もしない（afterEach も scrollBehavior も通らない）ので、ここで移る
+      if (isNavigationFailure(failure, NavigationFailureType.duplicated)) {
+        await this.$nextTick();
+        focusSection(hash)?.scrollIntoView();
+      }
     },
     // ハッシュでの移動は vue-router の scrollBehavior を通るので、本文に直接フォーカスを移す
     skipToMain() {
@@ -187,7 +214,8 @@ export default {
   transform: none;
 }
 
-#main-content:focus {
+#main-content:focus,
+.section-focus-target:focus {
   outline: none;
 }
 
