@@ -35,7 +35,7 @@ GitHub Actions（`.github/workflows/ci.yml`）が PR と、`develop`・`master` 
 
 - `develop` がデフォルトブランチです。作業の PR と Dependabot の更新 PR は `develop` に向けて出し、CI が通ってからマージします。
 - `master` へは `develop` から PR を出してマージします。
-- どちらのブランチが本番（Cloudflare Pages の Production branch）として配信されるかは Cloudflare Pages の設定によります（#129）。
+- 本番（Cloudflare Pages の Production branch）として配信されるのは `master` です（2026-12-21 に Cloudflare の API で確認、#129）。`master` にマージすると https://nulltemp.com/ に反映されます。
 
 ## デプロイ
 

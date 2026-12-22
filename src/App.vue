@@ -233,12 +233,22 @@ export default {
   margin-block: 0;
 }
 
-/* 長い項目を折り返す v-list（Skill の資格・Works の担当内容）。Vuetify の既定より優先させるため .v-list を付ける */
-.v-list.wrap-list .v-list-item-title {
+/*
+ * 本文の操作できない一覧（Profile・Skill・Works）。v-list はリスト全体が Tab の止まり先になり、
+ * クリックしたあとは矢印キーでのスクロールも止めるので、ul・li に v-list-item を置く（#154）
+ */
+.content-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+}
+
+/* 長い項目を折り返す一覧（Skill の資格・Works の担当内容） */
+.content-list.wrap-list .v-list-item-title {
   white-space: normal;
 }
 
-.v-list.wrap-list .v-list-item {
+.content-list.wrap-list .v-list-item {
   min-height: unset;
   padding-top: 8px;
   padding-bottom: 8px;

@@ -18,14 +18,11 @@
               ></v-card-item
             >
             <v-card-text>
-              <v-list class="wrap-list">
-                <v-list-item
-                  v-for="(content, index) in work.contents"
-                  :key="index"
-                  :title="content"
-                >
-                </v-list-item>
-              </v-list>
+              <ul class="content-list wrap-list">
+                <li v-for="(content, index) in work.contents" :key="index">
+                  <v-list-item lines="one" :title="content" />
+                </li>
+              </ul>
             </v-card-text>
           </v-card>
           <v-card>
