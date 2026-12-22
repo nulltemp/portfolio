@@ -11,15 +11,13 @@
           <v-card-item
             ><v-card-title><h3>使用技術</h3></v-card-title></v-card-item
           >
-          <v-list>
-            <v-list-item
-              v-for="(skill, index) in skills"
-              :key="index"
-              :title="skill.title"
-            >
-              <template v-slot:append>{{ skill.value }}</template>
-            </v-list-item>
-          </v-list>
+          <ul class="content-list">
+            <li v-for="(skill, index) in skills" :key="index">
+              <v-list-item lines="one" :title="skill.title">
+                <template v-slot:append>{{ skill.value }}</template>
+              </v-list-item>
+            </li>
+          </ul>
           <v-card-text>
             <h4 class="skill-subtitle">その他（バックエンド）</h4>
             <v-card v-for="backend in otherBackendSkills" :key="backend.title">
@@ -42,15 +40,16 @@
           <v-card-item
             ><v-card-title><h3>IT資格</h3></v-card-title></v-card-item
           >
-          <v-list class="wrap-list">
-            <v-list-item
+          <ul class="content-list wrap-list">
+            <li
               v-for="qualification in qualifications"
               :key="qualification.name"
-              :title="qualification.name"
             >
-              <template v-slot:append>{{ qualification.date }}</template>
-            </v-list-item>
-          </v-list>
+              <v-list-item lines="one" :title="qualification.name">
+                <template v-slot:append>{{ qualification.date }}</template>
+              </v-list-item>
+            </li>
+          </ul>
           <v-card-text>
             <h4 class="skill-subtitle">その他資格</h4>
             <v-chip

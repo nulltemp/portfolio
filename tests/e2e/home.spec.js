@@ -4,6 +4,22 @@ import links from "../../src/data/links.js";
 
 const sections = ["profile", "link", "skill", "work", "service", "contact"];
 
+// Skill 欄に操作できるものはない（#154）ので、欄にフォーカスしたあとの Tab は欄より後ろの本文のリンクへ進む
+async function expectFocusAfterSkill(page) {
+  await expect(page.locator("main a[href]:focus")).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () =>
+        !!(
+          document
+            .getElementById("skill")
+            .compareDocumentPosition(document.activeElement) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        )
+    )
+  ).toBe(true);
+}
+
 test.describe("トップページ", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
@@ -70,6 +86,37 @@ test.describe("トップページ", () => {
         work.getByRole("heading", { level: 4, name, exact: true })
       ).toHaveCount(workCount);
     }
+  });
+
+  test("本文の Tab の止まり先がリンクとボタンだけになっている（#154）", async ({
+    page
+  }) => {
+    await page.goto("/");
+    const others = await page
+      .locator("main [tabindex]")
+      .evaluateAll(elements =>
+        elements
+          .filter(el => el.tabIndex >= 0 && !el.matches("a[href], button"))
+          .map(el => el.outerHTML.slice(0, 120))
+      );
+    expect(others).toEqual([]);
+
+    // 実際に Tab で本文を最後まで進む。最初の Tab は「本文へスキップ」
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#main-content")).toBeFocused();
+    const targets = await page
+      .locator("main")
+      .locator("a[href], button")
+      .count();
+    for (let i = 0; i < targets; i++) {
+      await page.keyboard.press("Tab");
+      await expect(
+        page.locator("main a[href]:focus, main button:focus")
+      ).toHaveCount(1);
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.locator("main :focus")).toHaveCount(0);
   });
 
   test("ナビゲーションの各セクションが存在する", async ({ page }) => {
@@ -191,13 +238,9 @@ test.describe("ナビゲーション", () => {
     await expect(skill).toBeFocused();
     await expect(skill).toBeInViewport();
 
-    // 次の Tab は移動先の欄の中へ進む（#155）
+    // 次の Tab は移動先の欄から先へ進む（#155）
     await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(() =>
-        document.getElementById("skill").contains(document.activeElement)
-      )
-    ).toBe(true);
+    await expectFocusAfterSkill(page);
 
     // 同じ欄をもう一度選んでも（router は何もしない）、欄へ戻ってフォーカスが移る
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -244,11 +287,7 @@ test.describe("ナビゲーション", () => {
     await expect(skill).toBeFocused();
     await expect(skill).toBeInViewport();
     await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(() =>
-        document.getElementById("skill").contains(document.activeElement)
-      )
-    ).toBe(true);
+    await expectFocusAfterSkill(page);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
     // タップで選んだときも同じ
