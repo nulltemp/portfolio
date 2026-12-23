@@ -7,10 +7,8 @@
         </v-card-title>
       </v-card-item>
       <v-card-text class="text-left">
-        <v-card>
-          <v-card-item
-            ><v-card-title><h3>使用技術</h3></v-card-title></v-card-item
-          >
+        <section class="section-entry">
+          <h3 class="section-entry-title">使用技術</h3>
           <ul class="content-list">
             <li v-for="(skill, index) in skills" :key="index">
               <v-list-item lines="one" :title="skill.title">
@@ -18,28 +16,20 @@
               </v-list-item>
             </li>
           </ul>
-          <v-card-text>
-            <h4 class="skill-subtitle">その他（バックエンド）</h4>
-            <v-card v-for="backend in otherBackendSkills" :key="backend.title">
-              <v-card-text>
-                <h5 class="skill-subtitle">{{ backend.title }}</h5>
-                <v-chip v-for="skill in backend.skills" :key="skill">{{
-                  skill
-                }}</v-chip>
-              </v-card-text>
-            </v-card>
-          </v-card-text>
-          <v-card-text>
-            <h4 class="skill-subtitle">その他（フロントエンド）</h4>
-            <v-chip v-for="skill in otherFrontendSkills" :key="skill">{{
+          <h4 class="skill-subtitle">その他（バックエンド）</h4>
+          <div v-for="backend in otherBackendSkills" :key="backend.title">
+            <h5 class="skill-group">{{ backend.title }}</h5>
+            <v-chip v-for="skill in backend.skills" :key="skill">{{
               skill
             }}</v-chip>
-          </v-card-text>
-        </v-card>
-        <v-card>
-          <v-card-item
-            ><v-card-title><h3>IT資格</h3></v-card-title></v-card-item
-          >
+          </div>
+          <h4 class="skill-subtitle">その他（フロントエンド）</h4>
+          <v-chip v-for="skill in otherFrontendSkills" :key="skill">{{
+            skill
+          }}</v-chip>
+        </section>
+        <section class="section-entry">
+          <h3 class="section-entry-title">IT資格</h3>
           <ul class="content-list wrap-list">
             <li
               v-for="qualification in qualifications"
@@ -50,15 +40,13 @@
               </v-list-item>
             </li>
           </ul>
-          <v-card-text>
-            <h4 class="skill-subtitle">その他資格</h4>
-            <v-chip
-              v-for="qualification in otherQualifications"
-              :key="qualification.name"
-              >{{ qualification.name }} {{ qualification.date }}</v-chip
-            >
-          </v-card-text>
-        </v-card>
+          <h4 class="skill-subtitle">その他資格</h4>
+          <v-chip
+            v-for="qualification in otherQualifications"
+            :key="qualification.name"
+            >{{ qualification.name }} {{ qualification.date }}</v-chip
+          >
+        </section>
       </v-card-text>
     </v-card>
   </base-layout>
@@ -185,12 +173,20 @@ export default {
 </script>
 
 <style scoped>
-/*
- * 「その他（バックエンド）」などの小見出し（h4）と DB・Framework などのグループ名（h5）（#148）。
- * 見出しの要素にしただけで、見た目は周りの本文（v-card-text）と同じ以前の div のままにする。
- */
+/* 「その他（バックエンド）」などの小見出し（h4）と、DB・Framework などのグループ名（h5）（#148） */
 .skill-subtitle {
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 16px 0 4px;
+}
+
+.skill-group {
   font: inherit;
-  margin: 0;
+  margin: 8px 0 2px;
+}
+
+/* 一覧は見出し・チップと左端をそろえる */
+.content-list .v-list-item {
+  padding-inline: 0;
 }
 </style>

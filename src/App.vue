@@ -220,7 +220,7 @@ export default {
 }
 
 /*
- * トップページの各欄（h2）の中のカードの見出し（Service・Skill・Works）。
+ * トップページの各欄（h2）の中のカードの見出し（Service）。
  * 見出しのレベルを飛ばさないよう h3 にしているが、見た目は以前の h4 のままにする。
  */
 .v-card-title > h3 {
@@ -228,9 +228,21 @@ export default {
   margin-block: 1.33em;
 }
 
-/* v-card-item の中（Skill）では v-card-item 自身の余白があるので、見出しの上下の余白は付けない */
-.v-card-item .v-card-title > h3 {
-  margin-block: 0;
+/*
+ * 欄のカードの中の区切り（Skill の「使用技術」「IT資格」、Works の案件）。カードの中にカードを重ねると
+ * 枠線と影が重なって見づらく DOM も増えるので、見出しと余白・罫線で区切る（#66）
+ */
+.section-entry + .section-entry {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.section-entry-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 0 0 8px;
 }
 
 /*

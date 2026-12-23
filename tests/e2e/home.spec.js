@@ -4,9 +4,12 @@ import links from "../../src/data/links.js";
 
 const sections = ["profile", "link", "skill", "work", "service", "contact"];
 
-// Skill 欄に操作できるものはない（#154）ので、欄にフォーカスしたあとの Tab は欄より後ろの本文のリンクへ進む
+// Skill 欄に操作できるものはない（#154）ので、欄にフォーカスしたあとの Tab は欄より後ろの本文の操作できるもの
+//（Works 欄の「以前の案件」）へ進む
 async function expectFocusAfterSkill(page) {
-  await expect(page.locator("main a[href]:focus")).toHaveCount(1);
+  await expect(
+    page.locator("main a[href]:focus, main summary:focus")
+  ).toHaveCount(1);
   expect(
     await page.evaluate(
       () =>
@@ -79,8 +82,9 @@ test.describe("トップページ", () => {
     }
 
     const work = page.locator("#work");
+    await work.locator("summary").click();
     const workCount = await work.getByRole("heading", { level: 3 }).count();
-    expect(workCount).toBeGreaterThan(0);
+    expect(workCount).toBe(await work.locator("h3").count());
     for (const name of ["主な担当内容", "期間", "主な使用技術"]) {
       await expect(
         work.getByRole("heading", { level: 4, name, exact: true })
@@ -88,7 +92,7 @@ test.describe("トップページ", () => {
     }
   });
 
-  test("本文の Tab の止まり先がリンクとボタンだけになっている（#154）", async ({
+  test("本文の Tab の止まり先が操作できるものだけになっている（#154）", async ({
     page
   }) => {
     await page.goto("/");
@@ -96,7 +100,9 @@ test.describe("トップページ", () => {
       .locator("main [tabindex]")
       .evaluateAll(elements =>
         elements
-          .filter(el => el.tabIndex >= 0 && !el.matches("a[href], button"))
+          .filter(
+            el => el.tabIndex >= 0 && !el.matches("a[href], button, summary")
+          )
           .map(el => el.outerHTML.slice(0, 120))
       );
     expect(others).toEqual([]);
@@ -107,16 +113,39 @@ test.describe("トップページ", () => {
     await expect(page.locator("#main-content")).toBeFocused();
     const targets = await page
       .locator("main")
-      .locator("a[href], button")
+      .locator("a[href], button, summary")
       .count();
     for (let i = 0; i < targets; i++) {
       await page.keyboard.press("Tab");
       await expect(
-        page.locator("main a[href]:focus, main button:focus")
+        page.locator(
+          "main a[href]:focus, main button:focus, main summary:focus"
+        )
       ).toHaveCount(1);
     }
     await page.keyboard.press("Tab");
     await expect(page.locator("main :focus")).toHaveCount(0);
+  });
+
+  test("Works 欄は最近の案件だけを見せ、以前の案件は開くと読める（#66）", async ({
+    page
+  }) => {
+    const work = page.locator("#work");
+    const titles = work.locator("h3");
+    const summary = work.locator("summary");
+    const total = await titles.count();
+    await expect(titles.filter({ visible: true })).toHaveCount(3);
+    await expect(summary).toHaveText(`以前の案件（${total - 3}件）`);
+
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(titles.filter({ visible: true })).toHaveCount(total);
+  });
+
+  test("Skill・Works 欄のカードを入れ子にしない（#66）", async ({ page }) => {
+    await expect(
+      page.locator("#skill .v-card .v-card, #work .v-card .v-card")
+    ).toHaveCount(0);
   });
 
   test("ナビゲーションの各セクションが存在する", async ({ page }) => {
