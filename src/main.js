@@ -4,7 +4,7 @@ import { ViteSSG } from "vite-ssg";
 import App from "./App.vue";
 import routes from "./routes";
 import vuetify from "./plugins/vuetify";
-import { focusSection } from "./sectionFocus";
+import { focusPage, focusSection } from "./sectionFocus";
 
 export const createApp = ViteSSG(
   App,
@@ -20,10 +20,12 @@ export const createApp = ViteSSG(
     app.use(vuetify);
     if (isClient) {
       // ナビなどでハッシュ付きの URL へ移ったら、移動先の欄にフォーカスを移す（#155）。
+      // 別のページへ移ったら、そのページの見出しか本文に移す（フッターのリンクなどに残さない。#162）。
       // 最初の表示（直接 /#skill を開いたとき）は、ハイドレーション前なので触らない
       router.afterEach((to, from, failure) => {
-        if (failure || !to.hash || from === START_LOCATION) return;
-        nextTick(() => focusSection(to.hash));
+        if (failure || from === START_LOCATION) return;
+        if (to.hash) nextTick(() => focusSection(to.hash));
+        else if (to.path !== from.path) nextTick(focusPage);
       });
     }
   },

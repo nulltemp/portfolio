@@ -398,6 +398,58 @@ test.describe("ナビゲーション", () => {
     await expect(button).toBeFocused();
   });
 
+  test("メニューを開いたまま幅が広がると、幕を消して閉じ、Tab でナビに進める", async ({
+    page
+  }) => {
+    // タブレットを横に回したとき（#161）
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    const scrim = page.locator(".v-navigation-drawer__scrim");
+    await button.click();
+    await expect(
+      page.locator("#nav-drawer").getByRole("link", { name: "Profile" })
+    ).toBeFocused();
+    await expect(scrim).toBeVisible();
+
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await expect(scrim).toHaveCount(0);
+    await expect(page.locator("header .site-title a")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      page.locator("header").getByRole("link", { name: "Profile" })
+    ).toBeFocused();
+
+    // 幅を戻しても、メニューは勝手に開かない
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("フッターから /about/ に移ると見出しにフォーカスが移り、Tab で本文に進む", async ({
+    page
+  }) => {
+    await page.goto("/");
+    const link = page.getByRole("link", { name: "このサイトについて" });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(page.locator("#main-content h1")).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    // 次の Tab はフッターではなく本文のリンクに進む（#162）
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(
+        () => !!document.activeElement?.closest("#main-content")
+      )
+    ).toBe(true);
+
+    // 戻ったトップページでも、フォーカスが body に落ちない
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("#main-content")).toBeFocused();
+  });
+
   test("Contact はフォームを埋め込まず、新しいタブで開くリンクを置く", async ({
     page
   }) => {

@@ -86,6 +86,7 @@
 <script>
 import { useHead } from "@unhead/vue";
 import { isNavigationFailure, NavigationFailureType } from "vue-router";
+import { useDisplay } from "vuetify";
 import { focusSection } from "./sectionFocus";
 
 export default {
@@ -93,6 +94,9 @@ export default {
   setup() {
     // 指定しないと、ビルド時に unhead の既定値で index.html の lang が "en" に上書きされる
     useHead({ htmlAttrs: { lang: "ja" } });
+    // 事前描画（幅が分からない）と値がずれるので、描画には使わず watch だけで使う
+    const { mdAndUp } = useDisplay();
+    return { mdAndUp };
   },
   data() {
     return {
@@ -109,6 +113,11 @@ export default {
     };
   },
   watch: {
+    // メニューを開いたまま幅が md 以上になる（タブレットを横に回すなど）と、ドロワー本体は d-md-none で消えるが、
+    // 暗い幕と retain-focus が残って Tab も Escape も効かなくなるので、閉じる（#161）
+    mdAndUp(wide) {
+      if (wide) this.drawer = false;
+    },
     drawer(open) {
       if (open) {
         this.$nextTick(() => {
@@ -118,6 +127,9 @@ export default {
       } else if (this.closedBySelection) {
         // 項目を選んで閉じたときは移動先へ進むので、ボタンには戻さない
         this.closedBySelection = false;
+      } else if (this.mdAndUp) {
+        // 広い幅ではメニューボタンが隠れているので、見えているサイト名のリンクに移す（#161）
+        document.querySelector(".site-title a")?.focus();
       } else {
         // Escape や scrim で閉じたときは、開く前にいたメニューボタンにフォーカスを戻す
         this.$refs.menuButton?.$el?.focus();
