@@ -1,6 +1,8 @@
-import { test, expect, gotoNotFound } from "./fixtures.js";
+import { readFileSync } from "node:fs";
+import { test, expect } from "./fixtures.js";
 import { SITE_URL, pages } from "../../src/data/pages.js";
 import services from "../../src/data/services.js";
+import { blogPaths } from "./posts.js";
 
 test.describe("プリレンダリング", () => {
   test("JavaScript なしでも本文が HTML に含まれている", async ({ browser }) => {
@@ -13,7 +15,7 @@ test.describe("プリレンダリング", () => {
     await context.close();
   });
 
-  const paths = [...pages, "/404.html"];
+  const paths = [...pages, ...blogPaths, "/404.html"];
   for (const path of paths) {
     test(`${path} の HTML の言語が日本語になっている`, async ({ request }) => {
       const html = await (await request.get(path)).text();
@@ -26,7 +28,7 @@ test.describe("404 ページ", () => {
   test("存在しない URL では「ページが見つかりません」を表示する", async ({
     page
   }) => {
-    const response = await gotoNotFound(page, "/no-such-page/");
+    const response = await page.goto("/no-such-page/");
     expect(response.status()).toBe(404);
     await expect(
       page.getByRole("heading", { level: 1, name: "ページが見つかりません" })
@@ -49,7 +51,7 @@ test("sitemap.xml に全ページが載っている", async ({ request }) => {
   const response = await request.get("/sitemap.xml");
   expect(response.ok()).toBe(true);
   const xml = await response.text();
-  for (const path of [...pages, "/privacy/"]) {
+  for (const path of [...pages, ...blogPaths, "/privacy/"]) {
     expect(xml).toContain(`<loc>${SITE_URL}${path}</loc>`);
   }
   expect(xml).not.toContain("/404");
@@ -60,13 +62,10 @@ test("sitemap.xml に全ページが載っている", async ({ request }) => {
   }
 });
 
-// vite preview は _redirects を解釈しないので、配信される dist/_redirects の中身を確かめる
-test("削除したサービス紹介ページの旧 URL を各サービスのサイトへ 301 で転送する", async ({
-  request
-}) => {
-  const response = await request.get("/_redirects");
-  expect(response.ok()).toBe(true);
-  const rules = (await response.text())
+// astro preview は _redirects を解釈しない（配信もしない）ので、書き出した dist/_redirects の中身を確かめる
+test("削除したサービス紹介ページの旧 URL を各サービスのサイトへ 301 で転送する", () => {
+  const text = readFileSync("dist/_redirects", "utf8");
+  const rules = text
     .split("\n")
     .map(line => line.trim())
     .filter(line => line && !line.startsWith("#"))
@@ -92,16 +91,13 @@ test("削除したサービス紹介ページの旧 URL を各サービスのサ
   expect(rules).toHaveLength(Object.keys(oldPages).length * 2);
 });
 
-// vite preview は _headers を解釈しないので、配信される dist/_headers の中身を確かめる（#111）
-test("_headers でセキュリティ関連のヘッダーと、ハッシュ付きファイルのキャッシュを指定する", async ({
-  request
-}) => {
-  const response = await request.get("/_headers");
-  expect(response.ok()).toBe(true);
+// astro preview は _headers を解釈しない（配信もしない）ので、書き出した dist/_headers の中身を確かめる（#111）
+test("_headers でセキュリティ関連のヘッダーと、ハッシュ付きファイルのキャッシュを指定する", () => {
+  const text = readFileSync("dist/_headers", "utf8");
   // パスの行（インデントなし）ごとに、その下のインデントされたヘッダーをまとめる
   const rules = new Map();
   let current;
-  for (const line of (await response.text()).split("\n")) {
+  for (const line of text.split("\n")) {
     if (!line.trim() || line.trim().startsWith("#")) continue;
     if (/^\s/.test(line)) {
       const [name, ...value] = line.trim().split(":");
@@ -129,7 +125,7 @@ test("_headers でセキュリティ関連のヘッダーと、ハッシュ付�
 });
 
 test.describe("OGP 画像", () => {
-  for (const path of [...pages, "/privacy/"]) {
+  for (const path of [...pages, ...blogPaths, "/privacy/"]) {
     test(`${path} に og:image と twitter:image がある`, async ({ page }) => {
       await page.goto(path);
       const ogImage = await page
@@ -185,7 +181,7 @@ test.describe("構造化データ", () => {
 test.describe("Google アナリティクス・AdSense", () => {
   const trackers =
     /googletagmanager\.com|google-analytics\.com|googlesyndication\.com|doubleclick\.net/;
-  for (const path of ["/", "/about/", "/privacy/"]) {
+  for (const path of ["/", "/about/", "/blog/", "/privacy/"]) {
     test(`本番以外のホスト名では ${path} で読み込まない`, async ({ page }) => {
       const requested = [];
       page.on("request", req => requested.push(req.url()));
@@ -218,7 +214,7 @@ test.describe("Google アナリティクス・AdSense", () => {
     return () => requested.map(url => new URL(url).hostname).sort();
   }
 
-  for (const path of ["/", "/about/", "/privacy/"]) {
+  for (const path of ["/", "/about/", "/blog/", "/privacy/"]) {
     test(`本番のホスト名（nulltemp.com）では ${path} で読み込む`, async ({
       page,
       baseURL
@@ -228,7 +224,7 @@ test.describe("Google アナリティクス・AdSense", () => {
         baseURL,
         `https://nulltemp.com${path}`
       );
-      // /privacy/ は Vue アプリの外にあり、GA だけを別に読み込む（AdSense は入れていない）
+      // /privacy/ は Astro の外にあり、GA だけを別に読み込む（AdSense は入れていない）
       const expected =
         path === "/privacy/"
           ? ["www.googletagmanager.com"]

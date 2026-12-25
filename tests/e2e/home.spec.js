@@ -1,4 +1,4 @@
-import { test, expect, gotoNotFound } from "./fixtures.js";
+import { test, expect } from "./fixtures.js";
 import services from "../../src/data/services.js";
 import links from "../../src/data/links.js";
 
@@ -144,7 +144,7 @@ test.describe("トップページ", () => {
 
   test("Skill・Works 欄のカードを入れ子にしない（#66）", async ({ page }) => {
     await expect(
-      page.locator("#skill .v-card .v-card, #work .v-card .v-card")
+      page.locator("#skill .card .card, #work .card .card")
     ).toHaveCount(0);
   });
 
@@ -176,11 +176,9 @@ test.describe("トップページ", () => {
     // 社外に名前のない「自社フレームワーク」は Skill 欄に載せない（#45）
     const notInSkill = ["自社フレームワーク"];
     const skillChips = (
-      await page
-        .locator("#skill .v-chip, #skill .v-list-item-title")
-        .allTextContents()
+      await page.locator("#skill .chip, #skill .item-title").allTextContents()
     ).map(text => text.trim());
-    const workChips = (await page.locator("#work .v-chip").allTextContents())
+    const workChips = (await page.locator("#work .chip").allTextContents())
       .map(text => text.trim())
       .filter(text => !notInSkill.includes(text));
     expect(workChips.length).toBeGreaterThan(0);
@@ -239,7 +237,7 @@ test.describe("ナビゲーション", () => {
     page,
     request
   }) => {
-    // vue-router の isExactActive はハッシュを比べないので、to だと 12 個すべてに付いていた（#153）
+    // 欄へのリンクは今いるページを指すわけではないので付けない（#153）
     const html = await (await request.get("/")).text();
     const prerendered = html.match(/<a[^>]*href="\/#[a-z]+"[^>]*>/g) ?? [];
     expect(prerendered.length).toBeGreaterThan(0);
@@ -271,7 +269,7 @@ test.describe("ナビゲーション", () => {
     await page.keyboard.press("Tab");
     await expectFocusAfterSkill(page);
 
-    // 同じ欄をもう一度選んでも（router は何もしない）、欄へ戻ってフォーカスが移る
+    // 同じ欄をもう一度選んでも、欄へ戻ってフォーカスが移る
     await page.evaluate(() => window.scrollTo(0, 0));
     await nav.getByRole("link", { name: "Skill" }).click();
     await expect(skill).toBeFocused();
@@ -341,13 +339,13 @@ test.describe("ナビゲーション", () => {
     expect(controls).toBeTruthy();
     const drawer = page.locator(`#${controls}`);
     await expect(drawer).toHaveCount(1);
-    await expect(drawer).toHaveAccessibleName("メインナビゲーション");
 
     await button.click();
     await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(drawer).toHaveAccessibleName("メニュー");
     await expect(drawer.getByRole("link", { name: "Contact" })).toBeVisible();
 
-    // ドロワーの外（スクリム）を押して閉じると false に戻る
+    // ドロワーの外（幕）を押して閉じると false に戻る
     const { width } = page.viewportSize();
     await page.mouse.click(width - 10, 300);
     await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -370,7 +368,7 @@ test.describe("ナビゲーション", () => {
     await expect(button).toHaveAttribute("aria-expanded", "true");
     await expect(first).toBeFocused();
 
-    // 開いている間、Tab はドロワーの中を巡回し、scrim で覆われた部分に出ない
+    // 開いている間、Tab はドロワーの中を巡回し、幕で覆われた部分に出ない
     await page.keyboard.press("Shift+Tab");
     await expect(last).toBeFocused();
     await page.keyboard.press("Tab");
@@ -381,7 +379,7 @@ test.describe("ナビゲーション", () => {
     await expect(button).toBeFocused();
   });
 
-  test("モバイルのメニューを scrim で閉じるとボタンにフォーカスが戻る", async ({
+  test("モバイルのメニューを幕を押して閉じるとボタンにフォーカスが戻る", async ({
     page,
     isMobile
   }) => {
@@ -405,15 +403,15 @@ test.describe("ナビゲーション", () => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto("/");
     const button = page.getByRole("button", { name: "メニュー", exact: true });
-    const scrim = page.locator(".v-navigation-drawer__scrim");
+    const drawer = page.locator("#nav-drawer");
     await button.click();
     await expect(
       page.locator("#nav-drawer").getByRole("link", { name: "Profile" })
     ).toBeFocused();
-    await expect(scrim).toBeVisible();
+    await expect(drawer).toBeVisible();
 
     await page.setViewportSize({ width: 1180, height: 820 });
-    await expect(scrim).toHaveCount(0);
+    await expect(drawer).toBeHidden();
     await expect(page.locator("header .site-title a")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(
@@ -425,7 +423,7 @@ test.describe("ナビゲーション", () => {
     await expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("フッターから /about/ に移ると見出しにフォーカスが移り、Tab で本文に進む", async ({
+  test("フッターから /about/ に移ると、ページの先頭から操作できる", async ({
     page
   }) => {
     await page.goto("/");
@@ -433,21 +431,13 @@ test.describe("ナビゲーション", () => {
     await link.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/about\/$/);
-    await expect(page.locator("#main-content h1")).toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-    // 次の Tab はフッターではなく本文のリンクに進む（#162）
+    // フッターのリンクの位置が残らず、最初の Tab は「本文へスキップ」に進む（#162）
     await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(
-        () => !!document.activeElement?.closest("#main-content")
-      )
-    ).toBe(true);
-
-    // 戻ったトップページでも、フォーカスが body に落ちない
-    await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator("#main-content")).toBeFocused();
+    await expect(
+      page.getByRole("link", { name: "本文へスキップ" })
+    ).toBeFocused();
   });
 
   test("Contact はフォームを埋め込まず、新しいタブで開くリンクを置く", async ({
@@ -465,7 +455,7 @@ test.describe("ナビゲーション", () => {
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 
-  // /privacy/ は Vue アプリの外の静的ページなので、ExternalLink.vue を使わずに同じ印を手で付けている（#115）
+  // /privacy/ は Astro の外の静的ページなので、ExternalLink.astro を使わずに同じ印を手で付けている（#115）
   for (const path of ["/", "/about/", "/privacy/"]) {
     test(`${path} の新しいタブで開くリンクは、そのことを名前で知らせる`, async ({
       page
@@ -505,8 +495,8 @@ test.describe("レイアウト", () => {
   }
 
   test("中身の少ないページでもフッターが縦に伸びない", async ({ page }) => {
-    await gotoNotFound(page, "/this-page-does-not-exist/");
-    const box = await page.locator(".v-footer").boundingBox();
+    await page.goto("/this-page-does-not-exist/");
+    const box = await page.locator(".site-footer").boundingBox();
     expect(box.height).toBeLessThan(80);
   });
 });
@@ -520,7 +510,7 @@ test.describe("アイコン", () => {
     const requested = [];
     page.on("request", req => requested.push(req.url()));
     await page.goto("/");
-    await expect(page.locator(".v-app-bar-nav-icon svg path")).toHaveAttribute(
+    await expect(page.locator(".menu-button svg path")).toHaveAttribute(
       "d",
       /\S/
     );

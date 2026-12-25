@@ -1,11 +1,11 @@
 // プロフィールのリンク（各サービスのアカウント）。トップの Link 欄、構造化データ（person.js）の sameAs、
 // 「このサイトについて」（/about/）の「技術情報の発信」で共有する。
-// アイコン画像は Vite のアセットなので、Node から読むテストでも使えるよう LinkComponent.vue で id ごとに付ける。
+// アイコン画像は ビルドで扱うアセットなので、Node から読むテストでも使えるよう LinkSection.astro で id ごとに付ける。
 const links = [
   { id: "github", title: "GitHub", url: "https://github.com/nulltemp" },
   { id: "qiita", title: "Qiita", url: "https://qiita.com/nulltemp" },
   { id: "x", title: "X", url: "https://x.com/nulltemp1" },
-  { id: "blog", title: "Blog", url: "https://nulltemp.hatenablog.com/" },
+  { id: "blog", title: "Hatena Blog", url: "https://nulltemp.hatenablog.com/" },
   { id: "lapras", title: "LAPRAS", url: "https://lapras.com/public/KQD5ZUC" },
   {
     id: "teratail",

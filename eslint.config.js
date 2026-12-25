@@ -1,6 +1,6 @@
 import js from "@eslint/js";
-import pluginVue from "eslint-plugin-vue";
-import vuePrettierConfig from "@vue/eslint-config-prettier";
+import pluginAstro from "eslint-plugin-astro";
+import prettierRecommended from "eslint-plugin-prettier/recommended";
 import globals from "globals";
 
 export default [
@@ -8,31 +8,25 @@ export default [
     // npm run lint・CI は "." を渡すので、ビルドと Playwright の出力（レポートの JS など）は除く（#140）
     ignores: [
       "dist/**",
+      ".astro/**",
       "playwright-report/**",
       "test-results/**",
       "blob-report/**"
     ]
   },
   js.configs.recommended,
-  ...pluginVue.configs["flat/essential"],
-  vuePrettierConfig,
+  ...pluginAstro.configs["flat/recommended"],
+  prettierRecommended,
   {
-    files: ["**/*.{js,vue}"],
+    // .astro の <script> の中身は、ファイル全体の整形でまとめて検査する
+    files: ["**/*.astro/*.js", "*.astro/*.js"],
+    rules: { "prettier/prettier": "off" }
+  },
+  {
+    files: ["**/*.{js,astro}"],
     languageOptions: {
       globals: {
         ...globals.browser,
-        ...globals.es2022
-      }
-    },
-    rules: {
-      "no-console": process.env.NODE_ENV === "production" ? "error" : "off",
-      "no-debugger": process.env.NODE_ENV === "production" ? "error" : "off"
-    }
-  },
-  {
-    files: ["*.config.js"],
-    languageOptions: {
-      globals: {
         ...globals.node
       }
     }
