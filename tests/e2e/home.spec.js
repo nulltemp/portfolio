@@ -4,6 +4,25 @@ import links from "../../src/data/links.js";
 
 const sections = ["profile", "link", "skill", "work", "service", "contact"];
 
+// Skill 欄に操作できるものはない（#154）ので、欄にフォーカスしたあとの Tab は欄より後ろの本文の操作できるもの
+//（Works 欄の「以前の案件」）へ進む
+async function expectFocusAfterSkill(page) {
+  await expect(
+    page.locator("main a[href]:focus, main summary:focus")
+  ).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () =>
+        !!(
+          document
+            .getElementById("skill")
+            .compareDocumentPosition(document.activeElement) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        )
+    )
+  ).toBe(true);
+}
+
 test.describe("トップページ", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
@@ -63,13 +82,70 @@ test.describe("トップページ", () => {
     }
 
     const work = page.locator("#work");
+    await work.locator("summary").click();
     const workCount = await work.getByRole("heading", { level: 3 }).count();
-    expect(workCount).toBeGreaterThan(0);
+    expect(workCount).toBe(await work.locator("h3").count());
     for (const name of ["主な担当内容", "期間", "主な使用技術"]) {
       await expect(
         work.getByRole("heading", { level: 4, name, exact: true })
       ).toHaveCount(workCount);
     }
+  });
+
+  test("本文の Tab の止まり先が操作できるものだけになっている（#154）", async ({
+    page
+  }) => {
+    await page.goto("/");
+    const others = await page
+      .locator("main [tabindex]")
+      .evaluateAll(elements =>
+        elements
+          .filter(
+            el => el.tabIndex >= 0 && !el.matches("a[href], button, summary")
+          )
+          .map(el => el.outerHTML.slice(0, 120))
+      );
+    expect(others).toEqual([]);
+
+    // 実際に Tab で本文を最後まで進む。最初の Tab は「本文へスキップ」
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#main-content")).toBeFocused();
+    const targets = await page
+      .locator("main")
+      .locator("a[href], button, summary")
+      .count();
+    for (let i = 0; i < targets; i++) {
+      await page.keyboard.press("Tab");
+      await expect(
+        page.locator(
+          "main a[href]:focus, main button:focus, main summary:focus"
+        )
+      ).toHaveCount(1);
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.locator("main :focus")).toHaveCount(0);
+  });
+
+  test("Works 欄は最近の案件だけを見せ、以前の案件は開くと読める（#66）", async ({
+    page
+  }) => {
+    const work = page.locator("#work");
+    const titles = work.locator("h3");
+    const summary = work.locator("summary");
+    const total = await titles.count();
+    await expect(titles.filter({ visible: true })).toHaveCount(3);
+    await expect(summary).toHaveText(`以前の案件（${total - 3}件）`);
+
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(titles.filter({ visible: true })).toHaveCount(total);
+  });
+
+  test("Skill・Works 欄のカードを入れ子にしない（#66）", async ({ page }) => {
+    await expect(
+      page.locator("#skill .v-card .v-card, #work .v-card .v-card")
+    ).toHaveCount(0);
   });
 
   test("ナビゲーションの各セクションが存在する", async ({ page }) => {
@@ -159,6 +235,100 @@ test.describe("ナビゲーション", () => {
     await expect(page.locator("#contact")).toBeInViewport();
   });
 
+  test("トップページのナビ・ドロワーの欄へのリンクに aria-current が付かない", async ({
+    page,
+    request
+  }) => {
+    // vue-router の isExactActive はハッシュを比べないので、to だと 12 個すべてに付いていた（#153）
+    const html = await (await request.get("/")).text();
+    const prerendered = html.match(/<a[^>]*href="\/#[a-z]+"[^>]*>/g) ?? [];
+    expect(prerendered.length).toBeGreaterThan(0);
+    for (const tag of prerendered) expect(tag).not.toContain("aria-current");
+
+    await page.goto("/");
+    const links = page.locator(
+      '#nav-drawer a[href^="/#"], header a[href^="/#"]'
+    );
+    await expect(links).toHaveCount(12);
+    await expect(page.locator('a[href^="/#"][aria-current]')).toHaveCount(0);
+  });
+
+  test("デスクトップのナビで欄を選ぶと、その欄にフォーカスが移る", async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(isMobile, "デスクトップ幅のみ");
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "メインナビゲーション" });
+    const skill = page.locator("#skill");
+    await nav.getByRole("link", { name: "Skill" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/#skill$/);
+    await expect(skill).toBeFocused();
+    await expect(skill).toBeInViewport();
+
+    // 次の Tab は移動先の欄から先へ進む（#155）
+    await page.keyboard.press("Tab");
+    await expectFocusAfterSkill(page);
+
+    // 同じ欄をもう一度選んでも（router は何もしない）、欄へ戻ってフォーカスが移る
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await nav.getByRole("link", { name: "Skill" }).click();
+    await expect(skill).toBeFocused();
+    await expect(skill).toBeInViewport();
+  });
+
+  test("別のページのナビで欄を選ぶと、トップページのその欄にフォーカスが移る", async ({
+    page,
+    isMobile
+  }) => {
+    await page.goto("/about/");
+    if (isMobile) {
+      await page.getByRole("button", { name: "メニュー", exact: true }).click();
+    }
+    await page
+      .locator(isMobile ? "#nav-drawer" : "header")
+      .getByRole("link", { name: "Works" })
+      .click();
+    await expect(page).toHaveURL(/\/#work$/);
+    await expect(page.locator("#work")).toBeFocused();
+    await expect(page.locator("#work")).toBeInViewport();
+  });
+
+  test("モバイルのメニューで欄を選ぶと、閉じてその欄にフォーカスが移る", async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, "モバイル幅のみ");
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    const skill = page.locator("#skill");
+    await button.focus();
+    await page.keyboard.press("Enter");
+    const link = page
+      .locator("#nav-drawer")
+      .getByRole("link", { name: "Skill" });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(page).toHaveURL(/\/#skill$/);
+    // body に落ちず（#155）、次の Tab でページ先頭に戻らない
+    await expect(skill).toBeFocused();
+    await expect(skill).toBeInViewport();
+    await page.keyboard.press("Tab");
+    await expectFocusAfterSkill(page);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    // タップで選んだときも同じ
+    await button.click();
+    await page
+      .locator("#nav-drawer")
+      .getByRole("link", { name: "Contact" })
+      .click();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#contact")).toBeFocused();
+  });
+
   test("モバイルのメニューボタンが開閉の状態とドロワーを伝える", async ({
     page,
     isMobile
@@ -226,6 +396,58 @@ test.describe("ナビゲーション", () => {
     await page.mouse.click(width - 10, 300);
     await expect(button).toHaveAttribute("aria-expanded", "false");
     await expect(button).toBeFocused();
+  });
+
+  test("メニューを開いたまま幅が広がると、幕を消して閉じ、Tab でナビに進める", async ({
+    page
+  }) => {
+    // タブレットを横に回したとき（#161）
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "メニュー", exact: true });
+    const scrim = page.locator(".v-navigation-drawer__scrim");
+    await button.click();
+    await expect(
+      page.locator("#nav-drawer").getByRole("link", { name: "Profile" })
+    ).toBeFocused();
+    await expect(scrim).toBeVisible();
+
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await expect(scrim).toHaveCount(0);
+    await expect(page.locator("header .site-title a")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      page.locator("header").getByRole("link", { name: "Profile" })
+    ).toBeFocused();
+
+    // 幅を戻しても、メニューは勝手に開かない
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("フッターから /about/ に移ると見出しにフォーカスが移り、Tab で本文に進む", async ({
+    page
+  }) => {
+    await page.goto("/");
+    const link = page.getByRole("link", { name: "このサイトについて" });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(page.locator("#main-content h1")).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    // 次の Tab はフッターではなく本文のリンクに進む（#162）
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(
+        () => !!document.activeElement?.closest("#main-content")
+      )
+    ).toBe(true);
+
+    // 戻ったトップページでも、フォーカスが body に落ちない
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("#main-content")).toBeFocused();
   });
 
   test("Contact はフォームを埋め込まず、新しいタブで開くリンクを置く", async ({

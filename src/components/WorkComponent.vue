@@ -6,49 +6,20 @@
           <h2>Works</h2>
         </v-card-title></v-card-item
       >
-      <v-card-text class="text-left" v-for="work in works" :key="work.title">
-        <v-card>
-          <v-card-title
-            ><h3>{{ work.title }}</h3></v-card-title
-          >
-          <v-card>
-            <v-card-item
-              ><v-card-title tag="h4" class="work-subtitle"
-                >主な担当内容</v-card-title
-              ></v-card-item
-            >
-            <v-card-text>
-              <v-list class="wrap-list">
-                <v-list-item
-                  v-for="(content, index) in work.contents"
-                  :key="index"
-                  :title="content"
-                >
-                </v-list-item>
-              </v-list>
-            </v-card-text>
-          </v-card>
-          <v-card>
-            <v-card-item
-              ><v-card-title tag="h4" class="work-subtitle"
-                >期間</v-card-title
-              ></v-card-item
-            >
-            <v-card-text>{{ work.period }} </v-card-text>
-          </v-card>
-          <v-card>
-            <v-card-item
-              ><v-card-title tag="h4" class="work-subtitle"
-                >主な使用技術</v-card-title
-              ></v-card-item
-            >
-            <v-card-text
-              ><v-chip v-for="tech in work.technologies" :key="tech">{{
-                tech
-              }}</v-chip></v-card-text
-            >
-          </v-card>
-        </v-card>
+      <v-card-text class="text-left">
+        <work-entry
+          v-for="work in recentWorks"
+          :key="work.title"
+          :work="work"
+        />
+        <details class="older-works">
+          <summary>以前の案件（{{ olderWorks.length }}件）</summary>
+          <work-entry
+            v-for="work in olderWorks"
+            :key="work.title"
+            :work="work"
+          />
+        </details>
       </v-card-text>
     </v-card>
   </base-layout>
@@ -56,10 +27,23 @@
 
 <script>
 import BaseLayout from "@/components/BaseLayout.vue";
+import WorkEntry from "@/components/WorkEntry.vue";
+
+// 最初から開いて見せる案件の数。残りは「以前の案件」に折りたたむ（#66）
+const RECENT_WORKS = 3;
 
 export default {
   components: {
-    BaseLayout
+    BaseLayout,
+    WorkEntry
+  },
+  computed: {
+    recentWorks() {
+      return this.works.slice(0, RECENT_WORKS);
+    },
+    olderWorks() {
+      return this.works.slice(RECENT_WORKS);
+    }
   },
   data() {
     return {
@@ -314,13 +298,16 @@ export default {
 </script>
 
 <style scoped>
-/*
- * 案件名（h3）の下の小見出し（h4、#148）。案件名より小さくする（v-card-title の既定は 1.375rem で、案件名より大きくなる）。
- * h4 にしたことでブラウザの既定の上下の余白が付くので消す。
- */
-.v-card-title.work-subtitle {
+.older-works {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.older-works > summary {
+  cursor: pointer;
+  padding: 8px 0;
   font-size: 1rem;
   font-weight: 500;
-  margin: 0;
 }
 </style>

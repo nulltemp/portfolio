@@ -4,7 +4,7 @@
     <a href="#main-content" class="skip-link" @click.prevent="skipToMain"
       >本文へスキップ</a
     >
-    <v-app-bar color="grey-lighten-4">
+    <v-app-bar color="app-bar">
       <!-- 開閉の状態は aria-expanded で伝えるので、名前は開閉で変えない（#147） -->
       <v-app-bar-nav-icon
         ref="menuButton"
@@ -24,13 +24,17 @@
       </v-toolbar-title>
       <!-- v-toolbar-title 自体が余白を埋めて伸びるので v-spacer は置かない（置くとスマホでタイトル幅が半分になる） -->
       <nav class="d-none d-md-flex" aria-label="メインナビゲーション">
+        <!--
+          欄へのリンクは to ではなく href にする。vue-router の isExactActive はハッシュを比べないので、
+          to だとトップページで全項目に aria-current="page" が付く（#153）。移動はクリックで router に任せる
+        -->
         <v-btn
           v-for="item in navItems"
           :key="item.hash"
           variant="text"
-          :to="'/' + item.hash"
-          :active="false"
+          :href="'/' + item.hash"
           class="text-uppercase"
+          @click="goToSection($event, item.hash)"
           >{{ item.title }}</v-btn
         >
       </nav>
@@ -58,10 +62,9 @@
         <li v-for="item in navItems" :key="item.hash">
           <v-list-item
             nav
-            :to="'/' + item.hash"
-            :active="false"
+            :href="'/' + item.hash"
             :title="item.title"
-            @click="closeBySelection"
+            @click="goToSection($event, item.hash, true)"
           />
         </li>
       </ul>
@@ -82,12 +85,18 @@
 
 <script>
 import { useHead } from "@unhead/vue";
+import { isNavigationFailure, NavigationFailureType } from "vue-router";
+import { useDisplay } from "vuetify";
+import { focusSection } from "./sectionFocus";
 
 export default {
   name: "App",
   setup() {
     // 指定しないと、ビルド時に unhead の既定値で index.html の lang が "en" に上書きされる
     useHead({ htmlAttrs: { lang: "ja" } });
+    // 事前描画（幅が分からない）と値がずれるので、描画には使わず watch だけで使う
+    const { mdAndUp } = useDisplay();
+    return { mdAndUp };
   },
   data() {
     return {
@@ -104,6 +113,11 @@ export default {
     };
   },
   watch: {
+    // メニューを開いたまま幅が md 以上になる（タブレットを横に回すなど）と、ドロワー本体は d-md-none で消えるが、
+    // 暗い幕と retain-focus が残って Tab も Escape も効かなくなるので、閉じる（#161）
+    mdAndUp(wide) {
+      if (wide) this.drawer = false;
+    },
     drawer(open) {
       if (open) {
         this.$nextTick(() => {
@@ -113,6 +127,9 @@ export default {
       } else if (this.closedBySelection) {
         // 項目を選んで閉じたときは移動先へ進むので、ボタンには戻さない
         this.closedBySelection = false;
+      } else if (this.mdAndUp) {
+        // 広い幅ではメニューボタンが隠れているので、見えているサイト名のリンクに移す（#161）
+        document.querySelector(".site-title a")?.focus();
       } else {
         // Escape や scrim で閉じたときは、開く前にいたメニューボタンにフォーカスを戻す
         this.$refs.menuButton?.$el?.focus();
@@ -120,9 +137,31 @@ export default {
     }
   },
   methods: {
-    closeBySelection() {
-      this.closedBySelection = true;
-      this.drawer = false;
+    // 欄へのリンク（href="/#…"）を押したら、ページを読み直さずに router で移る。
+    // 移動先の欄へのフォーカスは main.js の router.afterEach が移す（#155）
+    async goToSection(event, hash, fromDrawer = false) {
+      // 新しいタブで開くなどの修飾キー付きのクリックはブラウザに任せる
+      if (
+        event.defaultPrevented ||
+        event.button > 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (fromDrawer) {
+        this.closedBySelection = true;
+        this.drawer = false;
+      }
+      const failure = await this.$router.push("/" + hash);
+      // すでに同じハッシュにいるときは router が何もしない（afterEach も scrollBehavior も通らない）ので、ここで移る
+      if (isNavigationFailure(failure, NavigationFailureType.duplicated)) {
+        await this.$nextTick();
+        focusSection(hash)?.scrollIntoView();
+      }
     },
     // ハッシュでの移動は vue-router の scrollBehavior を通るので、本文に直接フォーカスを移す
     skipToMain() {
@@ -187,12 +226,13 @@ export default {
   transform: none;
 }
 
-#main-content:focus {
+#main-content:focus,
+.section-focus-target:focus {
   outline: none;
 }
 
 /*
- * トップページの各欄（h2）の中のカードの見出し（Service・Skill・Works）。
+ * トップページの各欄（h2）の中のカードの見出し（Service）。
  * 見出しのレベルを飛ばさないよう h3 にしているが、見た目は以前の h4 のままにする。
  */
 .v-card-title > h3 {
@@ -200,17 +240,39 @@ export default {
   margin-block: 1.33em;
 }
 
-/* v-card-item の中（Skill）では v-card-item 自身の余白があるので、見出しの上下の余白は付けない */
-.v-card-item .v-card-title > h3 {
-  margin-block: 0;
+/*
+ * 欄のカードの中の区切り（Skill の「使用技術」「IT資格」、Works の案件）。カードの中にカードを重ねると
+ * 枠線と影が重なって見づらく DOM も増えるので、見出しと余白・罫線で区切る（#66）
+ */
+.section-entry + .section-entry {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
-/* 長い項目を折り返す v-list（Skill の資格・Works の担当内容）。Vuetify の既定より優先させるため .v-list を付ける */
-.v-list.wrap-list .v-list-item-title {
+.section-entry-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 0 0 8px;
+}
+
+/*
+ * 本文の操作できない一覧（Profile・Skill・Works）。v-list はリスト全体が Tab の止まり先になり、
+ * クリックしたあとは矢印キーでのスクロールも止めるので、ul・li に v-list-item を置く（#154）
+ */
+.content-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+}
+
+/* 長い項目を折り返す一覧（Skill の資格・Works の担当内容） */
+.content-list.wrap-list .v-list-item-title {
   white-space: normal;
 }
 
-.v-list.wrap-list .v-list-item {
+.content-list.wrap-list .v-list-item {
   min-height: unset;
   padding-top: 8px;
   padding-bottom: 8px;
@@ -231,7 +293,7 @@ export default {
   font-size: 1.25rem;
   margin: 2rem 0 0.75rem;
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 .prose h3 {
