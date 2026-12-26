@@ -1,5 +1,10 @@
 # portfolio
 
+> [!IMPORTANT]
+> **このリポジトリは更新を終了しました。** https://nulltemp.com/ は、ポートフォリオとブログを合わせた新しいサイトに切り替わりました。今後の更新は [nulltemp/portal](https://github.com/nulltemp/portal) で行います。
+>
+> 以下は、更新を終えた時点の内容です。
+
 nulltemp のポートフォリオサイト（https://nulltemp.com/ ）。Vue 3・Vuetify 4・vue-router・Vite で作り、`vite-ssg` で全ページを静的な HTML に書き出して Cloudflare Pages で配信しています。
 
 ## 必要なもの
